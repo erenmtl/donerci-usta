@@ -677,6 +677,9 @@ export class BranchSystem {
       const repFactor = 0.62 + (b.neighborhoodReputation / 100) * 0.78;
       const hygFactor = b.hygiene >= 72 ? 1.06 : b.hygiene >= 52 ? 0.84 : 0.48;
       const stockFactor = b.stockHealthPct >= 40 ? 1.0 : 0.55;
+      const gastronomyStarMult = cm?.gastronomyStarAwarded
+        ? 1 + MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct
+        : 1.0;
 
       const expectedRate =
         baseRate *
@@ -691,7 +694,8 @@ export class BranchSystem {
         regionalBonus *
         cultureDemandMult *
         campaignMult *
-        rivalPressure;
+        rivalPressure *
+        gastronomyStarMult;
 
       // Küçük zaman adımlarında olasılıksal, büyük adımlarda tam sayı + kesir
       const wholeCustomers = Math.floor(expectedRate);
@@ -699,22 +703,35 @@ export class BranchSystem {
       const customersServedNow = wholeCustomers + fracCustomer;
 
       if (customersServedNow > 0) {
-        // Politika fiyat çarpanı + dekorasyon/seviye adisyon bonusu
+        // Politika fiyat çarpanı + dekorasyon/seviye adisyon bonusu + Merkez Ar-Ge Mutfağı marj bonusu
         const branchPol = cm?.branchPolicies?.[b.id];
         const regionPol = cm?.regionPolicies?.[regionName];
         const priceMode = branchPol?.pricePolicy || regionPol?.pricePolicy || cm?.chainPolicy?.pricePolicy || 'enflasyon_takip';
         const pricePolicyMult = priceMode === 'mahalle_dinamik' ? 1.08 : priceMode === 'enflasyon_takip' ? 1.02 : 0.93;
+        const rdTicketMult = cm?.rdKitchenBuilt ? 1 + MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 0.6 : 1.0;
 
         const avgTicket = Math.round(
-          138 * inf * pricePolicyMult * decorTicketMult * (0.9 + (b.neighborhoodReputation / 100) * 0.26)
+          138 * inf * pricePolicyMult * decorTicketMult * rdTicketMult * (0.9 + (b.neighborhoodReputation / 100) * 0.26)
         );
         const stepRevenue = avgTicket * customersServedNow;
 
-        // Merkez Depo toplu alım indirimi ve tedarik krizi etkisi
+        // Merkez Depo toplu alım indirimi, Ar-Ge Mutfağı, Besi Çiftliği enflasyon koruması ve tedarik krizi etkisi
         const warehouseDiscount = cm?.warehouse?.built ? cm.warehouse.bulkDiscountPct : 0;
+        const rdCostSaving = cm?.rdKitchenBuilt ? MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 0.5 : 0;
         const crisisSurcharge = cm?.warehouse?.supplyCrisisDaysLeft && cm.warehouse.supplyCrisisDaysLeft > 0 ? 0.14 : 0;
         const wasteReduction = branchMgr ? (branchMgr.skill / 100) * 0.05 : 0;
-        const costRatio = Math.max(0.24, 0.36 * (1 - warehouseDiscount + crisisSurcharge - wasteReduction));
+
+        // Besi çiftliği varsa et enflasyonu artışının %50'sinden korunur (et toplam maliyette ~%65 ağırlığa sahiptir)
+        const farmProtectionFactor =
+          cm?.livestockFarmBuilt && inf > 1
+            ? (1 + (inf - 1) * (1 - 0.65 * MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct)) / inf
+            : 1.0;
+        const farmBaseSaving = cm?.livestockFarmBuilt ? 0.04 : 0;
+
+        const costRatio = Math.max(
+          0.18,
+          0.36 * (1 - warehouseDiscount - rdCostSaving - farmBaseSaving + crisisSurcharge - wasteReduction) * farmProtectionFactor
+        );
         const stepIngCost = Math.round(stepRevenue * costRatio);
 
         b.todayCustomers += customersServedNow;

@@ -5,6 +5,7 @@
 // ============================================================================
 
 import type { GameEngine } from '../../core/GameEngine.ts';
+import type { TabId } from '../UIManager.ts';
 import type {
   PricePolicyMode,
   HygieneStandardMode,
@@ -25,7 +26,7 @@ export class HqTab {
   private static branchSortKey = 'profit';
   private static branchSortAsc = false;
 
-  public static render(container: HTMLElement, engine: GameEngine, onSwitchTab: (tab: any) => void): void {
+  public static render(container: HTMLElement, engine: GameEngine, onSwitchTab: (tab: TabId) => void): void {
     const st = engine.state;
     const cm = st.chainManagement;
     const inf = st.finance.inflationIndex;
@@ -85,6 +86,16 @@ export class HqTab {
     const whCost = Math.round(
       (wh.built ? MANAGEMENT_CONFIG.warehouseUpgradeCostBase : MANAGEMENT_CONFIG.warehouseInvestmentCostBase) * inf
     );
+    const holdingUnlocked = st.branches.length >= MANAGEMENT_CONFIG.holdingEndgameMinBranches;
+    const rdKitchenCost = Math.round(MANAGEMENT_CONFIG.rdKitchenCostBase * inf);
+    const livestockFarmCost = Math.round(MANAGEMENT_CONFIG.livestockFarmCostBase * inf);
+    const gastroStreak = cm.gastronomyStarStreakDays || 0;
+    const gastroReq = MANAGEMENT_CONFIG.gastronomyStarRequiredDays;
+    const gastroQualifyingCount = st.branches.filter(
+      (b) =>
+        b.hygiene >= MANAGEMENT_CONFIG.gastronomyStarMinHygiene &&
+        b.neighborhoodReputation >= MANAGEMENT_CONFIG.gastronomyStarMinReputation
+    ).length;
 
     container.innerHTML = `
       <div class="panel-scroll">
@@ -451,6 +462,86 @@ export class HqTab {
           </div>
         </div>
 
+        <!-- GEÇ OYUN (HOLDİNG) STRATEJİK YATIRIMLARI & ULUSAL GASTRONOMİ YILDIZI -->
+        <div class="dashboard-2col">
+          <!-- GEÇ OYUN HOLDİNG YATIRIMLARI (5+ ŞUBE) -->
+          <div class="game-card" style="border-color:rgba(245,199,107,0.4);">
+            <div class="card-head">
+              <span class="card-title">🏛️ Geç Oyun (Holding) Stratejik Yatırımları</span>
+              <span class="badge ${holdingUnlocked ? 'badge-success' : 'badge-warning'}">
+                ${holdingUnlocked ? `✓ Açık (${st.branches.length} Şube)` : `🔒 ${MANAGEMENT_CONFIG.holdingEndgameMinBranches}+ Şube Gerekli (${st.branches.length}/${MANAGEMENT_CONFIG.holdingEndgameMinBranches})`}
+              </span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <!-- (a) Merkez Ar-Ge Mutfağı -->
+              <div style="padding:10px;border-radius:10px;background:var(--bg-elevated);border:1px solid ${cm.rdKitchenBuilt ? 'var(--success)' : 'var(--border-color)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:210px;">
+                  <div style="font-weight:800;font-size:0.86rem;color:var(--accent-secondary);">
+                    🧪 Merkez Ar-Ge Mutfağı
+                    ${cm.rdKitchenBuilt ? `<span class="badge badge-success" style="margin-left:6px;">Aktif (+%14 Kâr Marjı)</span>` : ''}
+                  </div>
+                  <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">
+                    İmza soslar ve özel marine tarifleri geliştirerek tüm şubelerin kâr marjını kalıcı olarak <strong>+%${Math.round(MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 100)}</strong> artırır.
+                  </div>
+                </div>
+                ${
+                  cm.rdKitchenBuilt
+                    ? `<span class="badge badge-success">✓ Kuruldu</span>`
+                    : `<button class="btn btn-primary btn-sm" id="btn-hq-rd-kitchen" ${holdingUnlocked ? '' : 'disabled'}>
+                        🧪 Ar-Ge Mutfağı Kur (${rdKitchenCost.toLocaleString('tr-TR')} ₺)
+                      </button>`
+                }
+              </div>
+
+              <!-- (b) Bölgesel Besi Çiftliği / Et Entegre Tesisi -->
+              <div style="padding:10px;border-radius:10px;background:var(--bg-elevated);border:1px solid ${cm.livestockFarmBuilt ? 'var(--success)' : 'var(--border-color)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:210px;">
+                  <div style="font-weight:800;font-size:0.86rem;color:var(--accent-secondary);">
+                    🐄 Bölgesel Besi Çiftliği & Et Entegre Tesisi
+                    ${cm.livestockFarmBuilt ? `<span class="badge badge-success" style="margin-left:6px;">Aktif (%50 Enflasyon Kalkanı)</span>` : ''}
+                  </div>
+                  <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">
+                    Satın alındığında kendi besi çiftliğinizden doğrudan tedarik sağlayarak tüm şubelerin et tedarik maliyetini enflasyon artışlarına karşı <strong>%${Math.round(MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct * 100)}</strong> korur.
+                  </div>
+                </div>
+                ${
+                  cm.livestockFarmBuilt
+                    ? `<span class="badge badge-success">✓ Kuruldu</span>`
+                    : `<button class="btn btn-primary btn-sm" id="btn-hq-livestock-farm" ${holdingUnlocked ? '' : 'disabled'}>
+                        🐄 Besi Çiftliği Kur (${livestockFarmCost.toLocaleString('tr-TR')} ₺)
+                      </button>`
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- ULUSAL GASTRONOMİ YILDIZI (PRESTİJ HEDEFİ) -->
+          <div class="game-card" style="border-color:${cm.gastronomyStarAwarded ? 'var(--success)' : 'rgba(245,199,107,0.4)'};">
+            <div class="card-head">
+              <span class="card-title">🌟 Ulusal Gastronomi Yıldızı (Prestij Hedefi)</span>
+              <span class="badge ${cm.gastronomyStarAwarded ? 'badge-success' : 'badge-warning'}">
+                ${cm.gastronomyStarAwarded ? '🏆 Altın Şiş Kazanıldı (+%15 Trafik)' : `⏳ ${gastroStreak} / ${gastroReq} Kesintisiz Gün`}
+              </span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">
+              Tüm şubelerde kesintisiz <strong>${gastroReq} gün</strong> boyunca <strong>%${MANAGEMENT_CONFIG.gastronomyStarMinHygiene}+ Hijyen</strong> ve <strong>${MANAGEMENT_CONFIG.gastronomyStarMinReputation}+ İtibar</strong> korunduğunda <strong>'Altın Şiş Gastronomi Yıldızı'</strong> ödülü verilir ve tüm şubelerin müşteri trafiği kalıcı olarak <strong>+%${Math.round(MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct * 100)}</strong> artar.
+            </div>
+            <div class="progress-track" style="height:12px;margin:8px 0;">
+              <div class="progress-fill ${cm.gastronomyStarAwarded ? 'fill-green' : 'fill-amber'}" style="width:${cm.gastronomyStarAwarded ? 100 : Math.min(100, Math.round((gastroStreak / gastroReq) * 100))}%;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.77rem;">
+              <span>
+                Bugün Kriteri Sağlayan Şubeler: <strong style="color:${gastroQualifyingCount === st.branches.length ? 'var(--success)' : 'var(--warning)'};">${gastroQualifyingCount} / ${st.branches.length} Şube</strong>
+              </span>
+              ${
+                cm.gastronomyStarAwarded
+                  ? `<span class="badge badge-success">✨ Tüm Zincirde +%15 Kalıcı Müşteri Trafiği Aktif</span>`
+                  : `<span style="color:var(--text-muted);">Kesintisiz Seri: <strong>${gastroStreak} Gün</strong></span>`
+              }
+            </div>
+          </div>
+        </div>
+
         <!-- FAZ 2 & FAZ 5: TÜM ŞUBE VE BAYİLERİN SIRALANABİLİR KARŞILAŞTIRMA TABLOSU -->
         <div class="game-card">
           <div class="card-head" style="flex-wrap:wrap;gap:8px;">
@@ -540,7 +631,7 @@ export class HqTab {
     I18n.translateDOM(container);
   }
 
-  private static bindEvents(container: HTMLElement, engine: GameEngine, onSwitchTab: (tab: any) => void): void {
+  private static bindEvents(container: HTMLElement, engine: GameEngine, onSwitchTab: (tab: TabId) => void): void {
     const st = engine.state;
 
     // Karar kutusu tekil onay/red
@@ -632,6 +723,15 @@ export class HqTab {
     // Merkez depo kur/yükselt
     container.querySelector('#btn-hq-warehouse')?.addEventListener('click', () => {
       ManagementSystem.buildOrUpgradeCentralWarehouse(st);
+    });
+
+    // Geç Oyun Holding Yatırımları: Merkez Ar-Ge Mutfağı & Bölgesel Besi Çiftliği
+    container.querySelector('#btn-hq-rd-kitchen')?.addEventListener('click', () => {
+      ManagementSystem.buildRdKitchen(st);
+    });
+
+    container.querySelector('#btn-hq-livestock-farm')?.addEventListener('click', () => {
+      ManagementSystem.buildLivestockFarm(st);
     });
 
     // Marka kampanyası başlat

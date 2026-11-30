@@ -628,6 +628,84 @@ export class ManagementSystem {
   }
 
   /**
+   * Geç Oyun (Holding 5+ Şube): Merkez Ar-Ge Mutfağı kurar.
+   * İmza soslar ve özel marine tarifleri ile tüm şubelerin kâr marjını kalıcı artırır.
+   */
+  public static buildRdKitchen(state: GameState): { ok: boolean; msg: string } {
+    const cm = state.chainManagement;
+    if (cm.rdKitchenBuilt) {
+      return { ok: false, msg: 'Merkez Ar-Ge Mutfağı zaten kurulu ve aktif.' };
+    }
+    if (state.branches.length < MANAGEMENT_CONFIG.holdingEndgameMinBranches) {
+      return {
+        ok: false,
+        msg: `Merkez Ar-Ge Mutfağı için en az ${MANAGEMENT_CONFIG.holdingEndgameMinBranches} şubeye ulaşmalısınız.`
+      };
+    }
+
+    const cost = Math.round(MANAGEMENT_CONFIG.rdKitchenCostBase * state.finance.inflationIndex);
+    if (state.finance.cash < cost) {
+      return { ok: false, msg: `Ar-Ge Mutfağı yatırımı için ${cost.toLocaleString('tr-TR')} ₺ nakit gerekiyor.` };
+    }
+
+    state.finance.cash -= cost;
+    state.finance.todayStats.operatingCost += cost;
+    cm.rdKitchenBuilt = true;
+
+    state.storyLog.push({
+      day: state.time.day,
+      title: `🧪 Merkez Ar-Ge Mutfağı & İmza Sos Laboratuvarı Kuruldu!`,
+      text: `Özel marine ve gizli sos reçeteleri sayesinde tüm şubelerin kâr marjı kalıcı olarak +%${Math.round(MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 100)} arttı!`
+    });
+    bus.emit('toast:show', {
+      title: `🧪 Merkez Ar-Ge Mutfağı Hizmete Girdi!`,
+      text: `İmza soslar ve özel marine tarifleri tüm şubelerin kâr marjını kalıcı +%${Math.round(MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 100)} artırdı!`,
+      type: 'success'
+    });
+    bus.emit('state:updated', state);
+    return { ok: true, msg: 'Merkez Ar-Ge Mutfağı kuruldu!' };
+  }
+
+  /**
+   * Geç Oyun (Holding 5+ Şube): Bölgesel Besi Çiftliği ve Et Entegre Tesisi satın alır.
+   * Tüm şubelerin et tedarik maliyetini enflasyon artışlarına karşı %50 korur.
+   */
+  public static buildLivestockFarm(state: GameState): { ok: boolean; msg: string } {
+    const cm = state.chainManagement;
+    if (cm.livestockFarmBuilt) {
+      return { ok: false, msg: 'Bölgesel Besi Çiftliği & Et Entegre Tesisi zaten satın alındı.' };
+    }
+    if (state.branches.length < MANAGEMENT_CONFIG.holdingEndgameMinBranches) {
+      return {
+        ok: false,
+        msg: `Besi Çiftliği yatırımı için en az ${MANAGEMENT_CONFIG.holdingEndgameMinBranches} şubeye ulaşmalısınız.`
+      };
+    }
+
+    const cost = Math.round(MANAGEMENT_CONFIG.livestockFarmCostBase * state.finance.inflationIndex);
+    if (state.finance.cash < cost) {
+      return { ok: false, msg: `Besi Çiftliği yatırımı için ${cost.toLocaleString('tr-TR')} ₺ nakit gerekiyor.` };
+    }
+
+    state.finance.cash -= cost;
+    state.finance.todayStats.operatingCost += cost;
+    cm.livestockFarmBuilt = true;
+
+    state.storyLog.push({
+      day: state.time.day,
+      title: `🐄 Bölgesel Besi Çiftliği & Et Entegre Tesisi Satın Alındı!`,
+      text: `Kendi besi çiftliğiniz sayesinde tüm şubelerin et tedarik maliyeti enflasyon artışlarına karşı %${Math.round(MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct * 100)} koruma altına alındı!`
+    });
+    bus.emit('toast:show', {
+      title: `🐄 Bölgesel Besi Çiftliği Zincire Katıldı!`,
+      text: `Tüm şubelerin et maliyeti enflasyon artışlarına karşı %${Math.round(MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct * 100)} koruma altında!`,
+      type: 'success'
+    });
+    bus.emit('state:updated', state);
+    return { ok: true, msg: 'Bölgesel Besi Çiftliği satın alındı!' };
+  }
+
+  /**
    * Faz 6: Marka Pazarlama Kampanyası başlatır (Mahalle / Şehir / Ülke).
    */
   public static startBrandCampaign(state: GameState, campaignId: string): { ok: boolean; msg: string } {
@@ -914,7 +992,39 @@ export class ManagementSystem {
       });
     }
 
-    // 6. Günlük Birleşik Yönetim Raporu kaydı
+    // 6. Ulusal Gastronomi Yıldızı ('Altın Şiş Gastronomi Yıldızı') kalite serisi kontrolü
+    // Tüm şubelerde kesintisiz 10 gün boyunca %90+ Hijyen ve 85+ İtibar korunduğunda kazanılır
+    const allBranchesMeetStarQuality =
+      state.branches.length > 0 &&
+      state.branches.every(
+        (b) =>
+          Math.round(b.hygiene) >= MANAGEMENT_CONFIG.gastronomyStarMinHygiene &&
+          Math.round(b.neighborhoodReputation) >= MANAGEMENT_CONFIG.gastronomyStarMinReputation
+      );
+
+    if (allBranchesMeetStarQuality) {
+      cm.gastronomyStarStreakDays = (cm.gastronomyStarStreakDays || 0) + 1;
+      if (
+        cm.gastronomyStarStreakDays >= MANAGEMENT_CONFIG.gastronomyStarRequiredDays &&
+        !cm.gastronomyStarAwarded
+      ) {
+        cm.gastronomyStarAwarded = true;
+        state.storyLog.push({
+          day: state.time.day,
+          title: `🌟 Altın Şiş Ulusal Gastronomi Yıldızı Kazanıldı!`,
+          text: `Tüm şubelerinizde ${MANAGEMENT_CONFIG.gastronomyStarRequiredDays} gün kesintisiz %${MANAGEMENT_CONFIG.gastronomyStarMinHygiene}+ hijyen ve ${MANAGEMENT_CONFIG.gastronomyStarMinReputation}+ itibar koruduğunuz için Türkiye'nin en prestijli gastronomi ödülüne layık görüldünüz! Tüm şubelerde müşteri trafiği kalıcı +%${Math.round(MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct * 100)} arttı.`
+        });
+        bus.emit('toast:show', {
+          title: `🌟 Altın Şiş Gastronomi Yıldızı Kazanıldı!`,
+          text: `10 gün kesintisiz üstün kalite! Tüm şubelerinizin müşteri trafiği kalıcı olarak +%${Math.round(MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct * 100)} arttı!`,
+          type: 'success'
+        });
+      }
+    } else if (!cm.gastronomyStarAwarded) {
+      cm.gastronomyStarStreakDays = 0;
+    }
+
+    // 7. Günlük Birleşik Yönetim Raporu kaydı
     const alerts = this.getTroubledBranchAlerts(state);
     const totalProfit = state.branches.reduce((s, b) => s + b.todayNetProfit, 0);
     const managedCount = state.branches.filter((b) => Boolean(b.managerId)).length;

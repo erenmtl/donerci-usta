@@ -3,6 +3,7 @@
 // ============================================================================
 
 import type { GameState } from '../../types/index.ts';
+import type { UIManager } from '../UIManager.ts';
 import { bus } from '../../core/EventBus.ts';
 import { SaveManager } from '../../core/SaveManager.ts';
 import { ChartRenderer } from '../../render/ChartRenderer.ts';
@@ -21,7 +22,7 @@ import { ManagementSystem } from '../../core/ManagementSystem.ts';
 import { MapRenderer } from '../../render/MapRenderer.ts';
 
 export class MenuTab {
-  public static render(ui: any, container: HTMLElement): void {
+  public static render(ui: UIManager, container: HTMLElement): void {
     const st: GameState = ui.engine.state;
     const hood = NEIGHBORHOOD_TYPES.find((n) => n.id === st.player.neighborhoodType) || NEIGHBORHOOD_TYPES[0];
     const menuFit = ui.engine.getNeighborhoodMenuFitScore();

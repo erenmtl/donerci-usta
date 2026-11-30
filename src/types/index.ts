@@ -272,6 +272,10 @@ export interface ChainManagementState {
   executiveReports: ExecutiveReportEntry[];
   rivalPriceWarDaysLeft: number;
   rivalCounterStance: 'kalite' | 'fiyat_kir' | 'kampanya';
+  rdKitchenBuilt?: boolean;
+  livestockFarmBuilt?: boolean;
+  gastronomyStarStreakDays?: number;
+  gastronomyStarAwarded?: boolean;
 }
 
 export interface ReputationHierarchyState {

@@ -467,5 +467,15 @@ export const EN_PHRASE_PAIRS: Array<[string, string]> = [
   ['💵 Tahsil Et', '💵 Collect'],
   ['❤️ Helal Et (+4 İtibar)', '❤️ Forgive Debt (+4 Rep)'],
   ['Krediyi Kullan', 'Take Loan'],
-  ['Borcu Erken Kapat', 'Pay Off Early']
+  ['Borcu Erken Kapat', 'Pay Off Early'],
+  ['🏛️ Geç Oyun (Holding) Stratejik Yatırımları', '🏛️ Late-Game (Holding) Strategic Investments'],
+  ['🧪 Merkez Ar-Ge Mutfağı', '🧪 Central R&D Kitchen'],
+  ['🧪 Ar-Ge Mutfağı Kur', '🧪 Build R&D Kitchen'],
+  ['🐄 Bölgesel Besi Çiftliği & Et Entegre Tesisi', '🐄 Regional Livestock Farm & Meat Facility'],
+  ['🐄 Besi Çiftliği Kur', '🐄 Build Livestock Farm'],
+  ['🌟 Ulusal Gastronomi Yıldızı (Prestij Hedefi)', '🌟 National Gastronomy Star (Prestige Goal)'],
+  ['🏆 Altın Şiş Kazanıldı (+%15 Trafik)', '🏆 Golden Skewer Awarded (+15% Traffic)'],
+  ['✨ Tüm Zincirde +%15 Kalıcı Müşteri Trafiği Aktif', '✨ +15% Permanent Customer Traffic Active Across Chain'],
+  ['Bugün Kriteri Sağlayan Şubeler:', 'Branches Meeting Criteria Today:'],
+  ['Kesintisiz Seri:', 'Consecutive Streak:']
 ];

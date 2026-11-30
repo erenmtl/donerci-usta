@@ -35,7 +35,7 @@ import { StaffTab } from './tabs/StaffTab.ts';
 import { FamilyTab } from './tabs/FamilyTab.ts';
 import { FinanceTab } from './tabs/FinanceTab.ts';
 
-type TabId = 'dukkan' | 'genel_merkez' | 'harita' | 'gorevler' | 'sokak' | 'menu' | 'depo' | 'personel' | 'aile' | 'yatirim' | 'defter' | 'ayarlar';
+export type TabId = 'dukkan' | 'genel_merkez' | 'harita' | 'gorevler' | 'sokak' | 'menu' | 'depo' | 'personel' | 'aile' | 'yatirim' | 'defter' | 'ayarlar';
 
 interface NavTabItem {
   id: TabId;
@@ -46,12 +46,12 @@ interface NavTabItem {
 
 export class UIManager {
   private root: HTMLElement;
-  private engine: GameEngine;
-  private activeTab: TabId = 'dukkan';
-  private shopSubTab: 'operasyon' | 'dekorasyon' | 'genisletme' = 'operasyon';
-  private financeSubTab: 'yatirim' | 'ortaklik' | 'veresiye' | 'banka' = 'yatirim';
-  private menuCategoryFilter: 'tumu' | 'ogrenci_favorisi' | 'sanayi_esnaf' | 'aile_klasik' | 'turist_gurme' = 'tumu';
-  private selectedStreetNpcId: string = STREET_NPCS[0].id;
+  public engine: GameEngine;
+  public activeTab: TabId = 'dukkan';
+  public shopSubTab: 'operasyon' | 'dekorasyon' | 'genisletme' = 'operasyon';
+  public financeSubTab: 'yatirim' | 'ortaklik' | 'veresiye' | 'banka' = 'yatirim';
+  public menuCategoryFilter: 'tumu' | 'ogrenci_favorisi' | 'sanayi_esnaf' | 'aile_klasik' | 'turist_gurme' = 'tumu';
+  public selectedStreetNpcId: string = STREET_NPCS[0].id;
   private tickCounter = 0;
 
   constructor(root: HTMLElement, engine: GameEngine) {
@@ -103,7 +103,7 @@ export class UIManager {
     }
   }
 
-  private formatClock(minuteOfDay: number): string {
+  public formatClock(minuteOfDay: number): string {
     const totalMin = Math.floor(minuteOfDay);
     const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
     const mm = String(totalMin % 60).padStart(2, '0');
@@ -397,7 +397,7 @@ export class UIManager {
     });
   }
 
-  private updateNavHighlight(): void {
+  public updateNavHighlight(): void {
     const nav = this.root.querySelector('#side-nav') as HTMLElement;
     if (nav) {
       nav.innerHTML = this.renderNavButtons();
@@ -406,7 +406,7 @@ export class UIManager {
     }
   }
 
-  private updateTopBarLive(): void {
+  public updateTopBarLive(): void {
     // Arka plan sekmesindeyken gereksiz DOM manipülasyonunu atla (Mobil pil tasarrufu)
     if (document.hidden) return;
     const st = this.engine.state;
@@ -688,7 +688,7 @@ export class UIManager {
         this.activeTab = 'dukkan';
         this.renderMainShell();
       },
-      (title: any, text: any, type: any) => this.showToast(title, text, type)
+      (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => this.showToast(title, text, type)
     );
   }
 

@@ -77,6 +77,17 @@ export interface ManagementConfigDef {
   franchiseMinBranchesRequired: number;
   franchiseAuditCostBase: number;
   franchiseTerminationPenaltyRep: number;
+
+  // Geç Oyun (Holding 5+ Şube) Yatırımları & Ulusal Gastronomi Yıldızı
+  holdingEndgameMinBranches: number;
+  rdKitchenCostBase: number;
+  rdKitchenMarginBoostPct: number;
+  livestockFarmCostBase: number;
+  livestockFarmInflationProtectionPct: number;
+  gastronomyStarRequiredDays: number;
+  gastronomyStarMinHygiene: number;
+  gastronomyStarMinReputation: number;
+  gastronomyStarTrafficBoostPct: number;
 }
 
 export const MANAGEMENT_CONFIG: ManagementConfigDef = {
@@ -143,7 +154,17 @@ export const MANAGEMENT_CONFIG: ManagementConfigDef = {
   franchiseMinCountryRep: 58,
   franchiseMinBranchesRequired: 3,
   franchiseAuditCostBase: 2500,
-  franchiseTerminationPenaltyRep: 2
+  franchiseTerminationPenaltyRep: 2,
+
+  holdingEndgameMinBranches: 5,
+  rdKitchenCostBase: 195000,
+  rdKitchenMarginBoostPct: 0.14,
+  livestockFarmCostBase: 280000,
+  livestockFarmInflationProtectionPct: 0.50,
+  gastronomyStarRequiredDays: 10,
+  gastronomyStarMinHygiene: 90,
+  gastronomyStarMinReputation: 85,
+  gastronomyStarTrafficBoostPct: 0.15
 };
 
 // Yönetici Aday Havuzu Şablonları

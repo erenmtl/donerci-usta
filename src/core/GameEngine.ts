@@ -702,7 +702,8 @@ export class GameEngine {
     }
 
     // Faz 3: Merkez Depo toplu alım indirimi ve tedarik krizi etkisi
-    const wh = this.state.chainManagement?.warehouse;
+    const cm = this.state.chainManagement;
+    const wh = cm?.warehouse;
     if (wh?.built) {
       discountMult *= 1 - wh.bulkDiscountPct;
     }
@@ -710,7 +711,19 @@ export class GameEngine {
       discountMult *= 1.14;
     }
 
-    return Math.round(def.baseCost * this.state.finance.inflationIndex * tier.costMultiplier * discountMult * 10) / 10;
+    // Geç Oyun: Merkez Ar-Ge Mutfağı reçete/marine fire tasarrufu
+    if (cm?.rdKitchenBuilt) {
+      discountMult *= 1 - MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 0.5;
+    }
+
+    // Geç Oyun: Bölgesel Besi Çiftliği et tedarik maliyetini enflasyon artışlarına karşı %50 korur
+    let effectiveInf = this.state.finance.inflationIndex;
+    if (def.category === 'et' && cm?.livestockFarmBuilt) {
+      effectiveInf = 1 + Math.max(0, effectiveInf - 1) * (1 - MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct);
+      discountMult *= 0.88; // Kendi çiftliğinden doğrudan kesim avantajı
+    }
+
+    return Math.round(def.baseCost * effectiveInf * tier.costMultiplier * discountMult * 10) / 10;
   }
 
   public getRecipeUnitCost(recipeId: string): number {
@@ -733,7 +746,10 @@ export class GameEngine {
     const portionFactor = menuState?.portionFactor || 1.0;
 
     const repBonus = 1 + (this.state.shop.reputation - 50) * 0.003;
-    const raw = rec.baseSuggestedPrice * this.state.finance.inflationIndex * portionFactor * repBonus;
+    const rdBonus = this.state.chainManagement?.rdKitchenBuilt
+      ? 1 + MANAGEMENT_CONFIG.rdKitchenMarginBoostPct * 0.6
+      : 1.0;
+    const raw = rec.baseSuggestedPrice * this.state.finance.inflationIndex * portionFactor * repBonus * rdBonus;
     return Math.max(10, Math.round(raw / 5) * 5);
   }
 
@@ -778,11 +794,14 @@ export class GameEngine {
     const menuFitMult = 0.55 + (this.getNeighborhoodMenuFitScore() / 100) * 0.65;
     const eventTrafficMult = Math.max(0.35, this.state.shop.trafficMultiplier || 1.0);
     const socialBoost = this.state.npcs['kafe_berkay']?.hasActiveDeal ? 1.12 : 1.0;
+    const gastronomyStarMult = this.state.chainManagement?.gastronomyStarAwarded
+      ? 1 + MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct
+      : 1.0;
 
     // Gerçekçi baz müşteri geliş hızı (Normal bir günde 20-35 müşteri, büyümüş dükkanda 45-65 müşteri)
     const baseRate = 0.036 + (this.state.shop.level - 1) * 0.012;
     const spawnRatePerMinute =
-      baseRate * phaseMult * seasonMult * specialMult * repMult * hygieneMult * menuFitMult * eventTrafficMult * socialBoost;
+      baseRate * phaseMult * seasonMult * specialMult * repMult * hygieneMult * menuFitMult * eventTrafficMult * socialBoost * gastronomyStarMult;
 
     this.customerSpawnAccumulator += minutesDelta * spawnRatePerMinute;
 

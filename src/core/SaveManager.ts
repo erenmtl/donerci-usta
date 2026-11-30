@@ -77,7 +77,11 @@ export class SaveManager {
       activeCampaigns: [],
       executiveReports: [],
       rivalPriceWarDaysLeft: 0,
-      rivalCounterStance: 'kalite'
+      rivalCounterStance: 'kalite',
+      rdKitchenBuilt: false,
+      livestockFarmBuilt: false,
+      gastronomyStarStreakDays: 0,
+      gastronomyStarAwarded: false
     };
   }
 
@@ -161,6 +165,10 @@ export class SaveManager {
       if (!state.chainManagement.executiveReports) state.chainManagement.executiveReports = [];
       if (!state.chainManagement.rivalCounterStance) state.chainManagement.rivalCounterStance = 'kalite';
       if (state.chainManagement.rivalPriceWarDaysLeft === undefined) state.chainManagement.rivalPriceWarDaysLeft = 0;
+      if (state.chainManagement.rdKitchenBuilt === undefined) state.chainManagement.rdKitchenBuilt = false;
+      if (state.chainManagement.livestockFarmBuilt === undefined) state.chainManagement.livestockFarmBuilt = false;
+      if (state.chainManagement.gastronomyStarStreakDays === undefined) state.chainManagement.gastronomyStarStreakDays = 0;
+      if (state.chainManagement.gastronomyStarAwarded === undefined) state.chainManagement.gastronomyStarAwarded = false;
     }
 
     // Yönetim kademesini şube sayısına göre senkronla

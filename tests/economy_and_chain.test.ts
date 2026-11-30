@@ -363,4 +363,80 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
       globalThis.localStorage.setItem = origSetItem;
     }
   });
+
+  it('Geç Oyun (Holding) Yatırımları & Ulusal Gastronomi Yıldızı: 5+ şubede Ar-Ge Mutfağı ve Besi Çiftliği açılmalı, 10 gün %90+ Hijyen ve 85+ İtibar ile Altın Şiş ödülü kazanılmalı', () => {
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+    st.branches = [BranchSystem.createHeadquartersBranch(st)];
+    st.activeBranchId = st.branches[0].id;
+    st.finance.cash = 1500000;
+    st.finance.inflationIndex = 2.0; // %100 enflasyon artışı (1.0 -> 2.0)
+    st.quests.maxAllowedBranches = 99;
+    st.quests.completedQuestIds = [
+      'q_t1_customers',
+      'q_t1_daily_rev',
+      'q_t1_local_rep',
+      'q_t1_hygiene',
+      'q_t2_open_second',
+      'q_t2_city_rep',
+      'q_t2_survive',
+      'q_t3_three_branches',
+      'q_t3_brand_rep',
+      'q_t3_staff',
+      'q_t4_multi_city',
+      'q_t4_networth',
+      'q_t5_five_branches',
+      'q_t5_national_rep'
+    ];
+    st.reputation.countryReputation = 90;
+    for (const p of TURKEY_PROVINCES) {
+      st.reputation.cityReputations[p.id] = 88;
+    }
+
+    // 5 şubeden azken (1 şube) Ar-Ge Mutfağı ve Besi Çiftliği kilitli olmalı
+    expect(ManagementSystem.buildRdKitchen(st).ok).toBe(false);
+    expect(ManagementSystem.buildLivestockFarm(st).ok).toBe(false);
+
+    // Toplam 5 şubeye ulaşalım
+    const dists = getDistrictsForProvince('istanbul').filter((d) => d.id !== st.branches[0].districtId);
+    for (let i = 0; i < 4; i++) {
+      expect(BranchSystem.openNewBranch(st, 'istanbul', dists[i].id).ok).toBe(true);
+    }
+    expect(st.branches.length).toBe(5);
+
+    // Besi Çiftliği öncesi dana eti maliyetini ölç (inflationIndex = 2.0)
+    const beefCostBefore = engine.getIngredientUnitCost('yaprak_et');
+    const suggestedPriceBefore = engine.getSuggestedPrice('tavuk_durum');
+
+    // (a) Bölgesel Besi Çiftliği satın al -> enflasyon artışına (+1.0) karşı %50 koruma + çiftlik kesim avantajı sağlamalı
+    expect(ManagementSystem.buildLivestockFarm(st).ok).toBe(true);
+    expect(st.chainManagement.livestockFarmBuilt).toBe(true);
+    const beefCostAfterFarm = engine.getIngredientUnitCost('yaprak_et');
+    expect(beefCostAfterFarm).toBeLessThan(beefCostBefore * 0.76);
+
+    // (b) Merkez Ar-Ge Mutfağı satın al -> önerilen satış fiyatını / kâr marjını +%14 artırmalı
+    expect(ManagementSystem.buildRdKitchen(st).ok).toBe(true);
+    expect(st.chainManagement.rdKitchenBuilt).toBe(true);
+    const suggestedPriceAfter = engine.getSuggestedPrice('tavuk_durum');
+    expect(suggestedPriceAfter).toBeGreaterThan(suggestedPriceBefore);
+
+    // Ulusal Gastronomi Yıldızı: Tüm şubelerde 10 gün kesintisiz %90+ Hijyen ve 85+ İtibar
+    for (let day = 1; day <= 10; day++) {
+      for (const b of st.branches) {
+        b.hygiene = 95;
+        b.neighborhoodReputation = 90;
+      }
+      st.shop.hygiene = 95;
+      st.reputation.neighborhoodReputation = 90;
+      ManagementSystem.runDailyManagementCycle(st);
+      if (day < 10) {
+        expect(st.chainManagement.gastronomyStarAwarded).toBe(false);
+        expect(st.chainManagement.gastronomyStarStreakDays).toBe(day);
+      }
+    }
+
+    expect(st.chainManagement.gastronomyStarStreakDays).toBe(10);
+    expect(st.chainManagement.gastronomyStarAwarded).toBe(true);
+  });
 });

@@ -8,7 +8,14 @@ import { SetupModal } from '../SetupModal.ts';
 import { I18n } from '../../core/i18n.ts';
 
 export class SettingsTab {
-  public static render(container: HTMLElement, root: HTMLElement, engine: GameEngine, onRefresh: any, onFullReset: any, onToast: any): void {
+  public static render(
+    container: HTMLElement,
+    root: HTMLElement,
+    engine: GameEngine,
+    onRefresh: () => void,
+    onFullReset: () => void,
+    onToast: (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => void
+  ): void {
     const slots = SaveManager.getSlotsMeta();
 
     container.innerHTML = `
