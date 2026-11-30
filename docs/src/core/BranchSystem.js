@@ -748,7 +748,7 @@ export class BranchSystem {
 
   /**
    * Gün sonunda tüm şubelerin kira, vergi, uzak şehir lojistik, personel, müdür ve holding yönetim giderlerini keser.
-   * Müdür ve politika kurulu zincirlerde organizasyon indirimi uygulanır.
+   * Aktif şube hangisi olursa olsun çift kira/maaş kesintisini önler ve Z-Raporu için tüm zincir cirosunu konsolide eder.
    */
   static settleAllBranchesEndOfDay(state) {
     this.saveActiveToBranch(state);
@@ -759,6 +759,8 @@ export class BranchSystem {
     let totalChainExpenses = 0;
 
     state.branches.forEach((b, index) => {
+      const isActiveBranch = b.id === state.activeBranchId;
+
       if (b.isFranchise) {
         // Bayi kendi kirasını ve personelini öder; oyuncuya sadece royalty kârı yazar
         const royaltyPct = (b.franchiseRoyaltyPct || MANAGEMENT_CONFIG.franchiseDefaultRoyaltyPct) / 100;
@@ -769,6 +771,10 @@ export class BranchSystem {
         b.todayNetProfit = royaltyProfit;
         b.totalCumulativeProfit += royaltyProfit;
         totalChainRevenue += royaltyProfit;
+
+        // Konsolide Z-Raporu için bayi royalty gelirini ve müşteri sayısını genel gün sonu toplamına ekle
+        state.finance.todayStats.revenue += royaltyProfit;
+        state.finance.todayStats.customersServed += b.todayCustomers;
         return;
       }
 
@@ -777,7 +783,8 @@ export class BranchSystem {
       const branchMgr = cm?.managers?.find((m) => m.id === b.managerId || (m.level === 'sube' && m.assignedId === b.id));
       const regionalMgr = cm?.managers?.find((m) => m.level === 'bolge' && m.assignedId === regionName);
 
-      const rent = Math.round(b.dailyRentBase * inf);
+      const shopLevel = isActiveBranch ? state.shop.level : (b.snapshot?.shop?.level || 1);
+      const rent = Math.round(b.dailyRentBase * shopLevel * inf);
       const tax = Math.round(b.todayRevenue * EXPANSION_CONFIG.corporateTaxRate);
 
       // Merkez Depo soğuk zincir indirimi
@@ -808,8 +815,12 @@ export class BranchSystem {
       }
       const holdingOverhead = Math.round(rawHoldingOverhead);
 
-      const staffCost = b.isHeadquarters
-        ? 0 // Merkez şube personeli ana finishDay içinde kesiliyor
+      const activeStaffDailySalary = state.staff.reduce(
+        (sum, member) => sum + (member.isFamily ? 0 : Math.round((member.baseSalary * inf) / 30)),
+        0
+      );
+      const staffCost = isActiveBranch
+        ? activeStaffDailySalary
         : Math.round(b.staffCount * (MANAGEMENT_CONFIG.baseChefMonthlySalary / 30) * inf);
 
       const mgrDailySalary = branchMgr ? Math.round((branchMgr.baseMonthlySalary / 30) * inf) : 0;
@@ -822,10 +833,22 @@ export class BranchSystem {
       b.todayNetProfit = b.todayRevenue - branchTotalExpense;
       b.totalCumulativeProfit += b.todayNetProfit;
 
-      if (!b.isHeadquarters) {
+      if (isActiveBranch) {
+        // Aktif şubenin baz kirası (rent) ve personel maaşı (staffCost) finishDay içinde zaten kesildi;
+        // burada yalnızca vergi, holding yükü, lojistik ve atanmış şube müdürü maaşını kesiyoruz (Çift kesinti önlendi).
+        const activeExtraDeduction = tax + holdingOverhead + logistics + mgrDailySalary;
+        state.finance.cash -= activeExtraDeduction;
+        state.finance.todayStats.operatingCost += activeExtraDeduction;
+      } else {
+        // Arka plandaki şubelerin (Merkez şube arka planda olsa bile) kira, vergi, lojistik ve personel giderini kasadan düş
         const nonIngDeduction = b.todayRentAndTax + b.todayLogisticsCost + b.todayStaffCost;
         state.finance.cash -= nonIngDeduction;
         state.finance.todayStats.operatingCost += nonIngDeduction;
+
+        // Konsolide Z-Raporu için arka plan şubesinin cirosunu, malzeme giderini ve müşteri sayısını genel toplama ekle
+        state.finance.todayStats.revenue += b.todayRevenue;
+        state.finance.todayStats.ingredientCost += b.todayIngredientCost;
+        state.finance.todayStats.customersServed += b.todayCustomers;
 
         // Müdürlü şube sabah temizliğini politikaya göre tam yapar, müdürsüz şube hijyen kaybeder
         if (branchMgr) {

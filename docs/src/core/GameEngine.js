@@ -1048,8 +1048,10 @@ export class GameEngine {
   finishDay() {
     const st = this.state;
 
+    const activeBranch = st.branches?.find((b) => b.id === st.activeBranchId);
     const hood = NEIGHBORHOOD_TYPES.find((n) => n.id === st.player.neighborhoodType) || NEIGHBORHOOD_TYPES[0];
-    const baseDailyShopRent = Math.round(450 * hood.rentMultiplier * st.shop.level * st.finance.inflationIndex);
+    const activeRentBase = activeBranch ? activeBranch.dailyRentBase : Math.round(450 * hood.rentMultiplier);
+    const baseDailyShopRent = Math.round(activeRentBase * st.shop.level * st.finance.inflationIndex);
 
     let upkeepCost = 0;
     for (const placed of st.shop.placedItems) {

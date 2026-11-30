@@ -112,16 +112,6 @@ export const INVESTMENT_CATALOG = [
     dailyYieldRate: 0.009,
     volatility: 0.005,
     description: 'Düğün, mevlit ve fabrika toplu döner siparişlerinden her gün yüksek kira/catering geliri getirir.'
-  },
-  {
-    id: 'yan_sokak_sube',
-    type: 'sube' as const,
-    name: 'Yan Mahalle "Dönerci Usta Express" 2. Şube',
-    icon: '🏪',
-    baseUnitValue: 320000,
-    dailyYieldRate: 0.012,
-    volatility: 0.008,
-    description: 'Zincirleşmenin ilk adımı! Her gün düzenli şube kâr payı kasana akar.'
   }
 ];
 

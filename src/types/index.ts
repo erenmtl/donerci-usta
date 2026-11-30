@@ -342,6 +342,8 @@ export interface GameState {
     veresiyeList: VeresiyeRecord[];
     ledgerHistory: DailyLedgerEntry[];
     hourlyStats: HourlyPoint[];
+    emergencyRescueUsedCount?: number;
+    emergencyRescueLastDay?: number;
     todayStats: {
       revenue: number;
       ingredientCost: number;

@@ -157,6 +157,14 @@ export class SaveManager {
       state.chainManagement.tier = 'usta';
     }
 
+    if (state.finance) {
+      if (state.finance.emergencyRescueUsedCount === undefined) state.finance.emergencyRescueUsedCount = 0;
+      if (state.finance.emergencyRescueLastDay === undefined) state.finance.emergencyRescueLastDay = -99;
+      if (Array.isArray(state.finance.holdings)) {
+        state.finance.holdings = state.finance.holdings.filter((h) => h.id !== 'yan_sokak_sube');
+      }
+    }
+
     ReputationSystem.syncReputations(state);
     return state;
   }

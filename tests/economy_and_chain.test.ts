@@ -40,6 +40,7 @@ import { ManagementSystem } from '../src/core/ManagementSystem.ts';
 import { SaveManager } from '../src/core/SaveManager.ts';
 import { I18n } from '../src/core/i18n.ts';
 import { getDistrictsForProvince, TURKEY_PROVINCES } from '../src/data/turkey_map.ts';
+import { INVESTMENT_CATALOG } from '../src/data/achievements.ts';
 
 /**
  * Gerçek GameEngine ve BranchSystem/ManagementSystem üzerinde N şubeli 20 günlük simülasyon koşar.
@@ -248,5 +249,46 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     I18n.setLang('tr');
     expect(I18n.getLang()).toBe('tr');
     expect(I18n.translateString('Dükkan & Operasyon')).toBe('Dükkan & Operasyon');
+  });
+
+  it('Rapor Düzeltmeleri: Aktif şube 2. şube iken çift kira kesilmemeli, Z-Raporu tüm zincir cirosunu toplamalı ve yan_sokak_sube kaldırılmış olmalı', () => {
+    expect(INVESTMENT_CATALOG.some((i) => i.id === 'yan_sokak_sube')).toBe(false);
+
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+    st.branches = [BranchSystem.createHeadquartersBranch(st)];
+    st.activeBranchId = st.branches[0].id;
+    st.finance.cash = 200000;
+    st.quests.maxAllowedBranches = 5;
+    st.quests.completedQuestIds = ['q_t1_customers', 'q_t1_daily_rev', 'q_t1_local_rep', 'q_t1_hygiene'];
+    st.reputation.cityReputations['istanbul'] = 75;
+    st.reputation.countryReputation = 75;
+
+    const dist2 = getDistrictsForProvince('istanbul')[1];
+    const openRes = BranchSystem.openNewBranch(st, 'istanbul', dist2.id);
+    expect(openRes.ok).toBe(true);
+    const branch2 = st.branches[1];
+
+    // 2. şubeye geçiş yap
+    BranchSystem.switchActiveBranch(st, branch2.id);
+    expect(st.activeBranchId).toBe(branch2.id);
+
+    // Merkez şube (arka planda) 4000 TL ciro, aktif 2. şube 6000 TL ciro yapsın
+    st.branches[0].todayRevenue = 4000;
+    st.branches[0].todayIngredientCost = 1200;
+    st.branches[0].todayCustomers = 30;
+
+    st.finance.todayStats.revenue = 6000;
+    st.finance.todayStats.ingredientCost = 1800;
+    st.finance.todayStats.customersServed = 40;
+
+    engine.finishDay();
+
+    const lastEntry = st.finance.ledgerHistory[st.finance.ledgerHistory.length - 1];
+    // Konsolide Z-Raporu her iki şubenin cirosunu (4000 + 6000 = 10000) ve müşterisini (30 + 40 = 70) içermeli
+    expect(lastEntry.revenue).toBe(10000);
+    expect(lastEntry.ingredientCost).toBe(3000);
+    expect(lastEntry.customersServed).toBe(70);
   });
 });

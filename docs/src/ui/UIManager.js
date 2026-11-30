@@ -695,13 +695,13 @@ export class UIManager {
       <div class="modal-backdrop">
         <div class="modal-box" style="max-width:540px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h2 style="font-size:1.3rem;font-weight:900;color:var(--accent-secondary);">🌙 Gün ${entry.day} Kapanış Z Raporu</h2>
+            <h2 style="font-size:1.3rem;font-weight:900;color:var(--accent-secondary);">🌙 Gün ${entry.day} Konsolide Zincir Z-Raporu</h2>
             <span class="badge badge-info">${entry.dateLabel}</span>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-input);padding:14px;border-radius:10px;font-size:0.9rem;">
             <div style="display:flex;justify-content:space-between;">
-              <span>🟢 Dükkan Satış Cirosu (${entry.customersServed} Müşteri):</span>
+              <span>🟢 Tüm Zincir Satış & Bayi Cirosu (${entry.customersServed} Müşteri):</span>
               <strong style="color:var(--emerald);">+${entry.revenue.toLocaleString('tr-TR')} ₺</strong>
             </div>
             <div style="display:flex;justify-content:space-between;">

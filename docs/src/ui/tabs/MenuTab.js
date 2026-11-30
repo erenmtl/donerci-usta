@@ -81,15 +81,6 @@ export class MenuTab {
                 👑 Aile & Turistik Gurme Restoran Menüsü
               </button>
             </div>
-
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">Şube / Mahalle Çevresi:</span>
-              <select id="sel-change-hood" class="form-select" style="padding:5px 10px;font-size:0.8rem;">
-                ${NEIGHBORHOOD_TYPES.map(
-                  (n) => `<option value="${n.id}" ${n.id === st.player.neighborhoodType ? 'selected' : ''}>${n.name.split('(')[0].trim()}</option>`
-                ).join('')}
-              </select>
-            </div>
           </div>
         </div>
 
@@ -207,17 +198,6 @@ export class MenuTab {
           ui.engine.applyNeighborhoodMenuPreset(preset, false);
         }
       });
-    });
-
-    container.querySelector('#sel-change-hood')?.addEventListener('change', (e) => {
-      st.player.neighborhoodType = (e.target).value;
-      const found = NEIGHBORHOOD_TYPES.find((n) => n.id === st.player.neighborhoodType);
-      ui.showToast(
-        'Sosyal Çevre Güncellendi 🏘️',
-        `Hedef mahalle profili "${found?.name.split('(')[0].trim()}" olarak değiştirildi. Menünüzü yeni çevreye göre optimize edebilirsiniz.`,
-        'info'
-      );
-      bus.emit('state:updated', st);
     });
 
     container.querySelector('#btn-sync-all-prices')?.addEventListener('click', () => {

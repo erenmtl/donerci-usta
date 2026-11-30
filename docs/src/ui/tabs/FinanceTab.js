@@ -33,11 +33,19 @@ export class FinanceTab {
       }
     }
 
+    const rescueUsed = st.finance.emergencyRescueUsedCount || 0;
+    const rescueMax = 3;
+    const rescueRemaining = Math.max(0, rescueMax - rescueUsed);
+    const rescueLastDay = st.finance.emergencyRescueLastDay ?? -99;
+    const rescueCooldownLeft = rescueLastDay > 0 ? Math.max(0, 15 - (st.time.day - rescueLastDay)) : 0;
+    const canUseRescue = rescueRemaining > 0 && rescueCooldownLeft === 0;
+    const rescueAmount = Math.round(25000 * st.finance.inflationIndex);
+
     container.innerHTML = `
       <div class="panel-scroll">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
           <div class="sub-tabs" style="margin-bottom:0;">
-            <button class="sub-tab-btn ${ui.financeSubTab === 'yatirim' ? 'active' : ''}" data-fin-sub="yatirim">🪙 Altın, Döviz, Araç & 2. Şube</button>
+            <button class="sub-tab-btn ${ui.financeSubTab === 'yatirim' ? 'active' : ''}" data-fin-sub="yatirim">🪙 Altın, Döviz & Ticari Araç</button>
             <button class="sub-tab-btn ${ui.financeSubTab === 'ortaklik' ? 'active' : ''}" data-fin-sub="ortaklik">🤝 Komşu Dükkan Ortaklıkları</button>
             <button class="sub-tab-btn ${ui.financeSubTab === 'veresiye' ? 'active' : ''}" data-fin-sub="veresiye">📓 Veresiye Defteri (${st.finance.veresiyeList.length})</button>
             <button class="sub-tab-btn ${ui.financeSubTab === 'banka' ? 'active' : ''}" data-fin-sub="banka">🏦 Banka & Esnaf Kredisi</button>
@@ -48,7 +56,15 @@ export class FinanceTab {
             </span>
             ${
               st.finance.cash < 0
-                ? `<button class="btn btn-danger btn-sm" id="btn-emergency-rescue">🆘 Esnaf Dayanışma Paketi (+25.000 ₺)</button>`
+                ? `<button class="btn btn-danger btn-sm" id="btn-emergency-rescue" ${!canUseRescue ? 'disabled' : ''}>
+                    ${
+                      rescueRemaining <= 0
+                        ? '🆘 Dayanışma Hakkı Bitti (0/3)'
+                        : rescueCooldownLeft > 0
+                          ? `🆘 Dayanışma Beklemede (${rescueCooldownLeft} Gün • Kalan: ${rescueRemaining}/3)`
+                          : `🆘 Esnaf Dayanışma Paketi (+${rescueAmount.toLocaleString('tr-TR')} ₺ • Kalan: ${rescueRemaining}/3)`
+                    }
+                  </button>`
                 : ''
             }
           </div>
@@ -314,9 +330,29 @@ export class FinanceTab {
     });
 
     container.querySelector('#btn-emergency-rescue')?.addEventListener('click', () => {
-      st.finance.cash += 25000;
+      const used = st.finance.emergencyRescueUsedCount || 0;
+      const lastDay = st.finance.emergencyRescueLastDay ?? -99;
+      const cooldown = lastDay > 0 ? Math.max(0, 15 - (st.time.day - lastDay)) : 0;
+
+      if (used >= 3) {
+        ui.showToast('Dayanışma Limiti Doldu', 'Oyun başına en fazla 3 kez Esnaf Dayanışma Paketi kullanabilirsiniz.', 'warning');
+        return;
+      }
+      if (cooldown > 0) {
+        ui.showToast('Bekleme Süresi Aktif', `Yeni bir dayanışma desteği için ${cooldown} gün daha geçmesi gerekiyor.`, 'warning');
+        return;
+      }
+
+      const grant = Math.round(25000 * st.finance.inflationIndex);
+      st.finance.cash += grant;
+      st.finance.emergencyRescueUsedCount = used + 1;
+      st.finance.emergencyRescueLastDay = st.time.day;
       st.shop.reputation = Math.max(20, st.shop.reputation - 5);
-      ui.showToast('Esnaf Dayanışması! 🤝', 'Aileniz ve mahalle esnafı aralarında 25.000 TL toplayıp kasanıza destek oldu!', 'success');
+      ui.showToast(
+        `Esnaf Dayanışması! 🤝 (${3 - (used + 1)}/3 Hak Kaldı)`,
+        `Aileniz ve mahalle esnafı aralarında ${grant.toLocaleString('tr-TR')} ₺ toplayıp kasanıza destek oldu! (15 gün bekleme süresi başladı)`,
+        'success'
+      );
       bus.emit('state:updated', st);
     });
 
