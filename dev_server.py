@@ -82,13 +82,15 @@ def strip_typescript(ts_code: str) -> str:
     code = re.sub(r'\s+as\s+ManagerLevel\b', '', code)
     code = re.sub(r'\s+as\s+TurkeyRegion\b', '', code)
     code = re.sub(r'\s+as\s+0\s*\|\s*1\s*\|\s*2\s*\|\s*4', '', code)
+    code = re.sub(r'\s+as\s+\'tr\'\s*\|\s*\'en\'', '', code)
+    code = re.sub(r'\s+as\s+SupportedLang\b', '', code)
     code = re.sub(r'\s+as\s+\[string,\s*\'ucuz\'\s*\|\s*\'standart\'\s*\|\s*\'kaliteli\'\]', '', code)
 
     # 7. Fonksiyon dönüş tiplerini `): ReturnType {` veya `): void =>` temizle
     code = re.sub(
         r'\)\s*:\s*(?:void|boolean|number|string|GridCoord\s*\|\s*null|GameState\s*\|\s*null|GameState|'
         r'SaveSlotMeta\[\]|CustomerType|BranchState|ChainManagementState|ManagerState\[\]|ManagerState|'
-        r'PolicyConfig|ManagementTier|BranchAlertItem\[\]|DistrictDef\[\]|GameState\[\'shop\'\]|\{[^}]+\}|\[[^\]]+\]|Record<[^>]+>|\(\)\s*=>\s*void)\s*(\{|=>)',
+        r'PolicyConfig|ManagementTier|BranchAlertItem\[\]|DistrictDef\[\]|SupportedLang|GameState\[\'shop\'\]|\{[^}]+\}|\[[^\]]+\]|Record<[^>]+>|\(\)\s*=>\s*void)\s*(\{|=>)',
         r') \1',
         code
     )
@@ -131,10 +133,10 @@ def strip_typescript(ts_code: str) -> str:
 
     # Genel basit parametre tipleri: `param: Type` -> `param`
     simple_types = (
-        r'(?:string|number|boolean|any|GameState|GameEngine|HTMLElement|HTMLCanvasElement|'
+        r'(?:string|number|boolean|any|GameState|GameEngine|HTMLElement\s*\|\s*null|HTMLElement|HTMLCanvasElement|'
         r'CanvasRenderingContext2D|MouseEvent|CustomerType|DailyLedgerEntry\[\]|DailyLedgerEntry|'
         r'GameEventDef|Listener|DistrictDef|BranchState\[\]|BranchState|ManagerState|PolicyConfig|PendingDecision|'
-        r'TurkeyRegion|PricePolicyMode|HygieneStandardMode|SupplierTierMode|MapHeatmapMode|ManagerLevel|TabId)'
+        r'TurkeyRegion|PricePolicyMode|HygieneStandardMode|SupplierTierMode|MapHeatmapMode|ManagerLevel|TabId|SupportedLang)'
     )
     code = re.sub(rf'(\b[A-Za-z0-9_]+)\?\s*:\s*{simple_types}', r'\1', code)
     code = re.sub(rf'(\b[A-Za-z0-9_]+)\s*:\s*{simple_types}', r'\1', code)

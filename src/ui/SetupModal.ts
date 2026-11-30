@@ -7,6 +7,7 @@ import type { Gender, FamilyStatus, DifficultyLevel } from '../types/index.ts';
 import { NEIGHBORHOOD_TYPES, STARTING_SCENARIOS, FAMILY_TEMPLATES } from '../data/scenarios.ts';
 import { TURKEY_PROVINCES } from '../data/turkey_map.ts';
 import { SaveManager } from '../core/SaveManager.ts';
+import { I18n } from '../core/i18n.ts';
 
 export class SetupModal {
   public static render(container: HTMLElement, engine: GameEngine, onComplete: () => void): void {
@@ -15,14 +16,19 @@ export class SetupModal {
     container.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-box" style="max-width:820px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--border-color);padding-bottom:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--border-color);padding-bottom:12px;flex-wrap:wrap;gap:8px;">
             <div>
               <h1 style="font-size:1.55rem;font-weight:900;color:var(--accent-secondary);">🌯 DÖNERCİ USTA</h1>
               <p style="font-size:0.86rem;color:var(--text-secondary);font-weight:700;">
                 Mahalle Esnafı, Aile ve Döner İmparatorluğu Simülasyonu
               </p>
             </div>
-            <span class="badge badge-warning">Yeni Oyun Kurulumu</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button id="btn-setup-lang" class="btn btn-outline btn-sm" style="font-weight:800;">
+                ${I18n.getLang() === 'en' ? '🇹🇷 Türkçe' : '🇬🇧 English'}
+              </button>
+              <span class="badge badge-warning">Yeni Oyun Kurulumu</span>
+            </div>
           </div>
 
           ${
@@ -151,7 +157,9 @@ export class SetupModal {
     const hoodDesc = container.querySelector('#hood-desc') as HTMLElement;
     hoodSelect?.addEventListener('change', () => {
       const found = NEIGHBORHOOD_TYPES.find((n) => n.id === hoodSelect.value);
-      if (found && hoodDesc) hoodDesc.textContent = found.description;
+      if (found && hoodDesc) {
+        hoodDesc.textContent = I18n.t(found.description);
+      }
     });
 
     // Aile açıklaması güncelleme
@@ -159,8 +167,18 @@ export class SetupModal {
     const famDesc = container.querySelector('#family-desc') as HTMLElement;
     famSelect?.addEventListener('change', () => {
       const found = FAMILY_TEMPLATES[famSelect.value as FamilyStatus];
-      if (found && famDesc) famDesc.textContent = found.description;
+      if (found && famDesc) {
+        famDesc.textContent = I18n.t(found.description);
+      }
     });
+
+    // Dil değiştirme butonu
+    container.querySelector('#btn-setup-lang')?.addEventListener('click', () => {
+      I18n.toggleLang();
+      this.render(container, engine, onComplete);
+    });
+
+    I18n.translateDOM(container);
 
     // Senaryo kartı seçimi
     container.querySelectorAll('.scenario-choice').forEach((card) => {

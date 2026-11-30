@@ -38,6 +38,7 @@ import { ReputationSystem } from '../src/core/ReputationSystem.ts';
 import { QuestSystem } from '../src/core/QuestSystem.ts';
 import { ManagementSystem } from '../src/core/ManagementSystem.ts';
 import { SaveManager } from '../src/core/SaveManager.ts';
+import { I18n } from '../src/core/i18n.ts';
 import { getDistrictsForProvince, TURKEY_PROVINCES } from '../src/data/turkey_map.ts';
 
 /**
@@ -233,5 +234,19 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     expect(sim3Delegated.cumulativeChainNetProfit).toBeGreaterThan(sim3Manual.cumulativeChainNetProfit);
     expect(sim6Delegated.cumulativeChainNetProfit).toBeGreaterThan(sim6Manual.cumulativeChainNetProfit);
     expect(sim10Delegated.cumulativeChainNetProfit).toBeGreaterThan(sim10Manual.cumulativeChainNetProfit);
+  });
+
+  it('Global İngilizce (i18n) dil desteği: TR <-> EN geçişi arayüz, reçete, görev ve dinamik metinleri çevirmeli', () => {
+    I18n.setLang('en');
+    expect(I18n.getLang()).toBe('en');
+    expect(I18n.translateString('Dükkan & Operasyon')).toBe('Shop & Operations');
+    expect(I18n.translateString('Genel Merkez')).toBe('Headquarters (HQ)');
+    expect(I18n.translateString('Tereyağlı Özel Bursa İskender Kebap')).toBe('Sizzling Butter Bursa Iskender Kebab');
+    expect(I18n.translateString('📅 Gün 12 • Yaz (Yıl 2)')).toBe('📅 Day 12 • Summer (Year 2)');
+    expect(I18n.translateString('3 Şube • 45 Servis (2 Kaçan)')).toBe('3 Branches • 45 Served (2 Lost)');
+
+    I18n.setLang('tr');
+    expect(I18n.getLang()).toBe('tr');
+    expect(I18n.translateString('Dükkan & Operasyon')).toBe('Dükkan & Operasyon');
   });
 });

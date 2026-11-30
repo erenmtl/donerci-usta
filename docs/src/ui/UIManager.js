@@ -20,6 +20,7 @@ import { QuestSystem } from '../core/QuestSystem.js';
 import { BranchSystem } from '../core/BranchSystem.js';
 import { ManagementSystem } from '../core/ManagementSystem.js';
 import { MapRenderer } from '../render/MapRenderer.js';
+import { I18n } from '../core/i18n.js';
 import { HqTab } from './tabs/HqTab.js';
 import { QuestsTab } from './tabs/QuestsTab.js';
 import { LedgerTab } from './tabs/LedgerTab.js';
@@ -171,6 +172,7 @@ export class UIManager {
             <button class="speed-btn ${st.time.speed === 2 ? 'active' : ''}" data-speed="2">2x</button>
             <button class="speed-btn ${st.time.speed === 4 ? 'active' : ''}" data-speed="4">4x</button>
           </div>
+          <button class="speed-btn" id="btn-lang-toggle" title="Dil Değiştir / Switch Language" style="font-weight:800;padding:0 10px;">${I18n.getLang() === 'en' ? '🇬🇧 EN' : '🇹🇷 TR'}</button>
           <button class="speed-btn" id="btn-theme-toggle" title="Tema Değiştir">${st.theme === 'dark' ? '☀️' : '🌙'}</button>
         </div>
       </header>
@@ -191,6 +193,7 @@ export class UIManager {
     this.bindShellEvents();
     this.initChartTooltipDelegation();
     this.renderActiveTab(false);
+    I18n.translateDOM(this.root);
   }
 
   initChartTooltipDelegation() {
@@ -216,8 +219,8 @@ export class UIManager {
     };
 
     const showTooltipForTarget = (target, clientX, clientY) => {
-      const title = target.getAttribute('data-chart-tip-title') || '';
-      const linesRaw = target.getAttribute('data-chart-tip-lines') || '';
+      const title = I18n.translateString(target.getAttribute('data-chart-tip-title') || '');
+      const linesRaw = I18n.translateString(target.getAttribute('data-chart-tip-lines') || '');
       const color = target.getAttribute('data-chart-tip-color') || '#f5c76b';
       const lines = linesRaw.split('|').filter(Boolean);
 
@@ -333,6 +336,17 @@ export class UIManager {
       });
     });
 
+    const langBtn = this.root.querySelector('#btn-lang-toggle');
+    langBtn?.addEventListener('click', () => {
+      const newLang = I18n.toggleLang();
+      this.renderMainShell();
+      this.showToast(
+        newLang === 'en' ? '🇬🇧 Language Switched to English' : '🇹🇷 Dil Türkçe Olarak Değiştirildi',
+        newLang === 'en' ? 'Global English localization is now active.' : 'Türkçe dil desteği aktif edildi.',
+        'info'
+      );
+    });
+
     const themeBtn = this.root.querySelector('#btn-theme-toggle');
     themeBtn?.addEventListener('click', () => {
       this.engine.state.theme = this.engine.state.theme === 'dark' ? 'light' : 'dark';
@@ -369,6 +383,7 @@ export class UIManager {
     if (nav) {
       nav.innerHTML = this.renderNavButtons();
       this.bindNavClicks();
+      I18n.translateDOM(nav);
     }
   }
 
@@ -378,7 +393,7 @@ export class UIManager {
     const st = this.engine.state;
     const setTxt = (id, val) => {
       const el = this.root.querySelector(id);
-      if (el) el.textContent = val;
+      if (el) el.textContent = I18n.translateString(val);
     };
 
     const repHud = ReputationSystem.getHudReputationInfo(st, this.activeTab);
@@ -413,6 +428,7 @@ export class UIManager {
     // Kullanıcı grafiğin üzerinde imleçle nokta inceliyorsa DOM'u yenileyip tooltip'i kapatma
     if (chartBox && !chartBox.matches(':hover')) {
       chartBox.innerHTML = ChartRenderer.renderIntradayAreaChart(st.finance.hourlyStats);
+      I18n.translateDOM(chartBox);
     }
   }
 
@@ -494,6 +510,7 @@ export class UIManager {
       }
     };
 
+    I18n.translateDOM(content);
     restoreAllScrolls();
     window.requestAnimationFrame(restoreAllScrolls);
   }
@@ -607,8 +624,8 @@ export class UIManager {
     toast.className = 'toast-card';
     toast.style.borderLeftColor = colors[type] || '#f5c76b';
     toast.innerHTML = `
-      <div style="font-weight:800;font-size:0.86rem;margin-bottom:2px;">${title}</div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);">${text}</div>
+      <div style="font-weight:800;font-size:0.86rem;margin-bottom:2px;">${I18n.translateString(title)}</div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);">${I18n.translateString(text)}</div>
     `;
     toast.addEventListener('click', () => toast.remove());
     container.appendChild(toast);
@@ -658,6 +675,7 @@ export class UIManager {
       </div>
     `;
 
+    I18n.translateDOM(layer);
     layer.querySelectorAll('[data-ev-choice]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number((btn).getAttribute('data-ev-choice'));
@@ -723,6 +741,7 @@ export class UIManager {
       </div>
     `;
 
+    I18n.translateDOM(layer);
     layer.querySelector('#btn-next-morning')?.addEventListener('click', () => {
       layer.innerHTML = '';
       this.engine.setSpeed(1);

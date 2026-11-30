@@ -5,6 +5,7 @@
 import type { GameEngine } from '../../core/GameEngine.ts';
 import { SaveManager } from '../../core/SaveManager.ts';
 import { SetupModal } from '../SetupModal.ts';
+import { I18n } from '../../core/i18n.ts';
 
 export class SettingsTab {
   public static render(container: HTMLElement, root: HTMLElement, engine: GameEngine, onRefresh: any, onFullReset: any, onToast: any): void {
@@ -43,6 +44,20 @@ export class SettingsTab {
           `
             )
             .join('')}
+        </div>
+
+        <div class="game-card" style="margin-bottom:18px;">
+          <div class="card-head">
+            <div class="card-title">🌍 Oyun Dili / Game Language (Global)</div>
+            <span class="badge badge-info">${I18n.getLang() === 'en' ? '🇬🇧 English Active' : '🇹🇷 Türkçe Aktif'}</span>
+          </div>
+          <div style="font-size:0.84rem;color:var(--text-secondary);">
+            Oyunu Türkçe veya İngilizce (Global) olarak anında değiştirebilirsiniz. Üst bardaki <strong>TR / EN</strong> tuşunu da kullanabilirsiniz.
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn ${I18n.getLang() === 'tr' ? 'btn-primary' : 'btn-outline'} btn-sm" data-set-lang="tr">🇹🇷 Türkçe (TR)</button>
+            <button class="btn ${I18n.getLang() === 'en' ? 'btn-primary' : 'btn-outline'} btn-sm" data-set-lang="en">🇬🇧 English (Global EN)</button>
+          </div>
         </div>
 
         <div class="game-card">
@@ -87,6 +102,16 @@ export class SettingsTab {
         if (slotId) {
           SaveManager.deleteSlot(slotId);
           onRefresh();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-set-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = (btn as HTMLElement).getAttribute('data-set-lang') as 'tr' | 'en';
+        if (lang) {
+          I18n.setLang(lang);
+          onFullReset();
         }
       });
     });

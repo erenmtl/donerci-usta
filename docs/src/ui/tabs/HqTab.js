@@ -14,6 +14,7 @@ import {
   REGIONAL_CULTURE_MODIFIERS
 } from '../../data/management.js';
 import { TURKEY_PROVINCES } from '../../data/turkey_map.js';
+import { I18n } from '../../core/i18n.js';
 
 export class HqTab {
   static branchSortKey = 'profit';
@@ -531,6 +532,7 @@ export class HqTab {
     `;
 
     this.bindEvents(container, engine, onSwitchTab);
+    I18n.translateDOM(container);
   }
 
   static bindEvents(container, engine, onSwitchTab) {

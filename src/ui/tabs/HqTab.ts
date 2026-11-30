@@ -19,6 +19,7 @@ import {
   REGIONAL_CULTURE_MODIFIERS
 } from '../../data/management.ts';
 import { TURKEY_PROVINCES, type TurkeyRegion } from '../../data/turkey_map.ts';
+import { I18n } from '../../core/i18n.ts';
 
 export class HqTab {
   private static branchSortKey = 'profit';
@@ -536,6 +537,7 @@ export class HqTab {
     `;
 
     this.bindEvents(container, engine, onSwitchTab);
+    I18n.translateDOM(container);
   }
 
   private static bindEvents(container: HTMLElement, engine: GameEngine, onSwitchTab: (tab: any) => void): void {
