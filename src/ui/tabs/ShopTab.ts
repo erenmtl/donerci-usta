@@ -73,22 +73,22 @@ export class ShopTab {
         <div class="kpi-strip">
           <div class="kpi-box">
             <span class="kpi-label">BUGÜNKÜ CANLI CİRO</span>
-            <span class="kpi-value" style="color:var(--emerald);" id="live-today-rev">${Math.round(st.finance.todayStats.revenue).toLocaleString('tr-TR')} ₺</span>
+            <span class="kpi-value" style="color:var(--emerald);" id="live-today-rev" data-bind="today-rev">${Math.round(st.finance.todayStats.revenue).toLocaleString('tr-TR')} ₺</span>
             <span class="kpi-sub">+${st.finance.todayStats.tipsEarned} ₺ Bahşiş • ${st.finance.todayStats.onlineOrdersServed} Online Paket</span>
           </div>
           <div class="kpi-box">
             <span class="kpi-label">BRÜT SATIŞ KÂRI</span>
-            <span class="kpi-value" style="color:var(--accent-secondary);" id="live-today-profit">${Math.round(st.finance.todayStats.revenue - st.finance.todayStats.ingredientCost).toLocaleString('tr-TR')} ₺</span>
+            <span class="kpi-value" style="color:var(--accent-secondary);" id="live-today-profit" data-bind="today-profit">${Math.round(st.finance.todayStats.revenue - st.finance.todayStats.ingredientCost).toLocaleString('tr-TR')} ₺</span>
             <span class="kpi-sub">Malzeme Gideri: ${Math.round(st.finance.todayStats.ingredientCost).toLocaleString('tr-TR')} ₺</span>
           </div>
           <div class="kpi-box">
             <span class="kpi-label">MÜŞTERİ TRAFİĞİ</span>
-            <span class="kpi-value" id="live-today-cust">${st.finance.todayStats.customersServed} Servis (${st.finance.todayStats.customersLost} Kaçan)</span>
+            <span class="kpi-value" id="live-today-cust" data-bind="today-cust">${st.finance.todayStats.customersServed} Servis (${st.finance.todayStats.customersLost} Kaçan)</span>
             <span class="kpi-sub">Kapasite: ${st.shop.seatingCapacity} Koltuk • Yoğunluk Çarpanı: %${trafficPct}</span>
           </div>
           <div class="kpi-box">
             <span class="kpi-label">OCAKTAKİ DÖNER ŞİŞİ</span>
-            <span class="kpi-value" style="color:var(--sky);" id="live-doner-kg">${st.shop.donerRollKg.toFixed(1)} / ${st.shop.donerMaxKg} kg</span>
+            <span class="kpi-value" style="color:var(--sky);" id="live-doner-kg" data-bind="doner-kg">${st.shop.donerRollKg.toFixed(1)} / ${st.shop.donerMaxKg} kg</span>
             <span class="kpi-sub">
               <label style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
                 <input type="checkbox" id="chk-auto-doner" ${st.shop.autoRestockDoner ? 'checked' : ''} /> Otomatik Şiş Tak
@@ -97,7 +97,7 @@ export class ShopTab {
           </div>
           <div class="kpi-box">
             <span class="kpi-label">SALON DEKOR & HİJYEN</span>
-            <span class="kpi-value">${st.shop.decorScore} Dekor • %${Math.round(st.shop.hygiene)} Hijyen</span>
+            <span class="kpi-value" data-bind="shop-decor-hyg">${st.shop.decorScore} Dekor • %${Math.round(st.shop.hygiene)} Hijyen</span>
             <span class="kpi-sub">${st.shop.hygiene < 70 ? '⚠️ Hijyen Düşük! Denetim/Şikayet Riski' : '✓ Hijyen Güvenli Seviyede'}</span>
           </div>
         </div>

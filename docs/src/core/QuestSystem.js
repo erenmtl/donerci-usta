@@ -107,7 +107,7 @@ export class QuestSystem {
     }
 
     if (newlyCompleted) {
-      bus.emit('state:updated', state);
+      bus.emit('state:stats_updated', state);
     }
   }
 

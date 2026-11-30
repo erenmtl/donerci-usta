@@ -547,7 +547,7 @@ export class GameEngine {
 
     if (newPhase !== this.state.time.phase) {
       this.state.time.phase = newPhase;
-      bus.emit('state:updated', this.state);
+      bus.emit('state:stats_updated', this.state);
     }
   }
 
@@ -753,7 +753,7 @@ export class GameEngine {
         if (st && st.amount < 20) {
           const packCost = Math.round(this.getIngredientUnitCost(ing.id, st.supplierTier) * ing.packSize);
           if (this.state.finance.cash >= packCost * 1.5) {
-            this.orderIngredientPack(ing.id, st.supplierTier);
+            this.orderIngredientPack(ing.id, st.supplierTier, true);
           }
         }
       }
@@ -1391,7 +1391,7 @@ export class GameEngine {
     bus.emit('state:updated', this.state);
   }
 
-  public orderIngredientPack(ingredientId: string, tier: 'ucuz' | 'standart' | 'kaliteli'): { ok: boolean; msg: string } {
+  public orderIngredientPack(ingredientId: string, tier: 'ucuz' | 'standart' | 'kaliteli', silent = false): { ok: boolean; msg: string } {
     const def = INGREDIENTS.find((i) => i.id === ingredientId);
     if (!def) return { ok: false, msg: 'Malzeme bulunamadı.' };
 
@@ -1418,7 +1418,7 @@ export class GameEngine {
     }
 
     SaveManager.saveAuto(this.state);
-    bus.emit('state:updated', this.state);
+    bus.emit(silent ? 'state:stats_updated' : 'state:updated', this.state);
     return { ok: true, msg: `+${def.packSize} ${def.unit} ${def.name} depoya eklendi.` };
   }
 

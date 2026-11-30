@@ -93,7 +93,7 @@ export class HqTab {
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${tierBadge}
-            <span class="badge badge-success">Net Zincir Kârı: ${Math.round(totalChainProfit).toLocaleString('tr-TR')} ₺/gün</span>
+            <span class="badge badge-success" data-bind="chain-net-profit">Net Zincir Kârı: ${Math.round(totalChainProfit).toLocaleString('tr-TR')} ₺/gün</span>
           </div>
         </div>
 
@@ -498,13 +498,13 @@ export class HqTab {
                               : `<span style="color:var(--warning);">Atanmadı</span>`
                         }
                       </td>
-                      <td style="padding:8px;">${b.todayCustomers}</td>
-                      <td style="padding:8px;">${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺</td>
+                      <td style="padding:8px;" data-bind="branch-cust:${b.id}">${b.todayCustomers}</td>
+                      <td style="padding:8px;" data-bind="branch-rev:${b.id}">${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺</td>
                       <td style="padding:8px;color:var(--danger);">${b.isFranchise ? '0 ₺ (Bayi Öder)' : `-${Math.round(exp).toLocaleString('tr-TR')} ₺`}</td>
-                      <td style="padding:8px;font-weight:800;color:${b.todayNetProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">
+                      <td style="padding:8px;font-weight:800;color:${b.todayNetProfit >= 0 ? 'var(--success)' : 'var(--danger)'};" data-bind="branch-profit:${b.id}">
                         ${b.todayNetProfit >= 0 ? '+' : ''}${Math.round(b.todayNetProfit).toLocaleString('tr-TR')} ₺
                       </td>
-                      <td style="padding:8px;">${b.neighborhoodReputation}★ • %${Math.round(b.hygiene)}🧼</td>
+                      <td style="padding:8px;" data-bind="branch-rep-hyg:${b.id}">${b.neighborhoodReputation}★ • %${Math.round(b.hygiene)}🧼</td>
                       <td style="padding:8px;display:flex;gap:4px;flex-wrap:wrap;">
                         ${
                           b.isFranchise

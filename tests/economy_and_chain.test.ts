@@ -291,4 +291,76 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     expect(lastEntry.ingredientCost).toBe(3000);
     expect(lastEntry.customersServed).toBe(70);
   });
+
+  it('Arka Plan Şube ROI Dengesi: 2. katı açılmış ve dekore edilmiş arka plan şubesi temel şubeden daha yüksek ciro üretmeli', () => {
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+    st.branches = [BranchSystem.createHeadquartersBranch(st)];
+    st.activeBranchId = st.branches[0].id;
+    st.finance.cash = 300000;
+    st.quests.maxAllowedBranches = 5;
+    st.quests.completedQuestIds = ['q_t1_customers', 'q_t1_daily_rev', 'q_t1_local_rep', 'q_t1_hygiene', 'q_t2_open_second', 'q_t2_city_rep', 'q_t2_survive'];
+    st.reputation.cityReputations['istanbul'] = 78;
+    st.reputation.countryReputation = 78;
+
+    const dists = getDistrictsForProvince('istanbul').filter((d) => d.id !== st.branches[0].districtId);
+    // Aynı potansiyele sahip iki arka plan şubesi açalım
+    expect(BranchSystem.openNewBranch(st, 'istanbul', dists[0].id).ok).toBe(true);
+    expect(BranchSystem.openNewBranch(st, 'istanbul', dists[1].id).ok).toBe(true);
+
+    const basicBranch = st.branches[1];
+    const upgradedBranch = st.branches[2];
+
+    // İkisinin de baz mahalle itibarını ve hijyenini eşitleyelim
+    basicBranch.neighborhoodReputation = 70;
+    basicBranch.hygiene = 90;
+    upgradedBranch.neighborhoodReputation = 70;
+    upgradedBranch.hygiene = 90;
+
+    // 2. arka plan şubesine 2. kat (level 3), +18 koltuk ve +45 dekor yatırımı yapılmış olsun
+    upgradedBranch.seatingCapacity = 24;
+    upgradedBranch.decorScore = 58;
+    if (upgradedBranch.snapshot) {
+      upgradedBranch.snapshot.shop.level = 3;
+      upgradedBranch.snapshot.shop.hasSecondFloor = true;
+    }
+
+    // 10 saatlik arka plan simülasyonu koş
+    for (let h = 0; h < 10; h++) {
+      BranchSystem.simulateBackgroundBranchesIntraday(st, 120);
+    }
+
+    expect(upgradedBranch.todayCustomers).toBeGreaterThan(basicBranch.todayCustomers);
+    expect(upgradedBranch.todayRevenue).toBeGreaterThan(basicBranch.todayRevenue * 1.35);
+  });
+
+  it('SaveManager Performans Optimizasyonu: saveAuto 1.5s debounce ile toplu kayıt yapmalı ve flushAutoSave anında yazmalı', () => {
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+
+    let setItemCalls = 0;
+    const origSetItem = globalThis.localStorage.setItem;
+    globalThis.localStorage.setItem = (k: string, v: string) => {
+      setItemCalls += 1;
+      origSetItem(k, v);
+    };
+
+    try {
+      // Peş peşe 8 kez saveAuto çağrıldığında senkron olarak hemen localStorage'a yazmamalı
+      for (let i = 0; i < 8; i++) {
+        st.finance.cash = 50000 + i * 100;
+        SaveManager.saveAuto(st);
+      }
+      expect(setItemCalls).toBe(0);
+
+      // loadAuto veya flushAutoSave çağrıldığında tek seferde en güncel durumu yazmalı
+      const loaded = SaveManager.loadAuto();
+      expect(setItemCalls).toBe(1);
+      expect(loaded?.finance.cash).toBe(50700);
+    } finally {
+      globalThis.localStorage.setItem = origSetItem;
+    }
+  });
 });

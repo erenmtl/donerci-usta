@@ -66,9 +66,19 @@ export class UIManager {
     bus.on('time:tick', () => {
       this.tickCounter += 1;
       this.updateTopBarLive();
+      this.updateBoundDataElements();
       if (this.activeTab === 'dukkan' && this.shopSubTab === 'operasyon' && this.tickCounter % 6 === 0) {
         this.updateLiveDashboardCharts();
       }
+    });
+    bus.on('state:stats_updated', () => {
+      this.updateTopBarLive();
+      this.updateBoundDataElements();
+    });
+    bus.on('ui:rerender_tab', () => {
+      this.updateTopBarLive();
+      this.updateNavHighlight();
+      this.renderActiveTab(true);
     });
     bus.on('state:updated', () => {
       this.updateTopBarLive();
@@ -428,6 +438,70 @@ export class UIManager {
       setTxt('#live-today-cust', `${st.finance.todayStats.customersServed} Servis (${st.finance.todayStats.customersLost} Kaçan)`);
       setTxt('#live-doner-kg', `${st.shop.donerRollKg.toFixed(1)} / ${st.shop.donerMaxKg} kg`);
     }
+  }
+
+  /**
+   * Seçici DOM Güncellemesi (Micro-Update):
+   * Oyun akarken tüm sekmenin innerHTML'ini sıfırlayıp açık <select> veya 81 il haritasını bozmak yerine
+   * yalnızca data-bind niteliğine sahip sayısal/metinsel hücreleri yerinde günceller.
+   */
+  public updateBoundDataElements(): void {
+    if (document.hidden) return;
+    const st = this.engine.state;
+    const content = this.root.querySelector('#main-content');
+    if (!content) return;
+
+    content.querySelectorAll('[data-bind]').forEach((el) => {
+      const key = el.getAttribute('data-bind') || '';
+      let rawVal: string | null = null;
+
+      if (key === 'today-rev') {
+        rawVal = `${Math.round(st.finance.todayStats.revenue).toLocaleString('tr-TR')} ₺`;
+      } else if (key === 'today-profit') {
+        rawVal = `${Math.round(st.finance.todayStats.revenue - st.finance.todayStats.ingredientCost).toLocaleString('tr-TR')} ₺`;
+      } else if (key === 'today-cust') {
+        rawVal = `${st.finance.todayStats.customersServed} Servis (${st.finance.todayStats.customersLost} Kaçan)`;
+      } else if (key === 'doner-kg') {
+        rawVal = `${st.shop.donerRollKg.toFixed(1)} / ${st.shop.donerMaxKg} kg`;
+      } else if (key === 'shop-decor-hyg') {
+        rawVal = `${st.shop.decorScore} Dekor • %${Math.round(st.shop.hygiene)} Hijyen`;
+      } else if (key === 'chain-net-profit') {
+        const totalProfit = st.branches.reduce((s, b) => s + (b.todayNetProfit || 0), 0);
+        rawVal = `Net Zincir Kârı: ${Math.round(totalProfit).toLocaleString('tr-TR')} ₺/gün`;
+      } else if (key === 'chain-rev-badge') {
+        const totalRev = st.branches.reduce((s, b) => s + (b.todayRevenue || 0), 0);
+        rawVal = `Zincir Günlük Ciro: +${Math.round(totalRev).toLocaleString('tr-TR')} ₺`;
+      } else if (key === 'local-rep-kpi') {
+        rawVal = `${Math.round(st.reputation.neighborhoodReputation)} / 100`;
+      } else if (key === 'city-rep-kpi') {
+        const pId = st.mapView?.selectedProvinceId || 'istanbul';
+        rawVal = `${Math.round(st.reputation.cityReputations[pId] || st.reputation.neighborhoodReputation)} / 100`;
+      } else if (key === 'country-rep-kpi') {
+        rawVal = `${Math.round(st.reputation.countryReputation)} / 100`;
+      } else if (key.includes(':')) {
+        const [prefix, branchId] = key.split(':');
+        const b = st.branches.find((br) => br.id === branchId);
+        if (b) {
+          if (prefix === 'branch-cust') rawVal = `${b.todayCustomers}`;
+          else if (prefix === 'branch-cust-label') rawVal = `${b.todayCustomers} Müşteri`;
+          else if (prefix === 'branch-rev') rawVal = `${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺`;
+          else if (prefix === 'branch-rev-plus') rawVal = `+${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺`;
+          else if (prefix === 'branch-ing-minus') rawVal = `-${Math.round(b.todayIngredientCost).toLocaleString('tr-TR')} ₺`;
+          else if (prefix === 'branch-profit') {
+            rawVal = `${b.todayNetProfit >= 0 ? '+' : ''}${Math.round(b.todayNetProfit).toLocaleString('tr-TR')} ₺`;
+          } else if (prefix === 'branch-rep-hyg') {
+            rawVal = `${b.neighborhoodReputation}★ • %${Math.round(b.hygiene)}🧼`;
+          }
+        }
+      }
+
+      if (rawVal !== null) {
+        const finalTxt = I18n.translateString(rawVal);
+        if (el.textContent !== finalTxt) {
+          el.textContent = finalTxt;
+        }
+      }
+    });
   }
 
   private updateLiveDashboardCharts(): void {

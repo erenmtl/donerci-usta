@@ -616,6 +616,8 @@ export class BranchSystem {
         b.todayCustomers = state.finance.todayStats.customersServed;
         b.neighborhoodReputation = Math.round(state.shop.reputation);
         b.hygiene = Math.round(state.shop.hygiene);
+        b.seatingCapacity = state.shop.seatingCapacity;
+        b.decorScore = state.shop.decorScore;
         continue;
       }
 
@@ -664,18 +666,27 @@ export class BranchSystem {
           : 1.0;
 
       // 4. O(1) Beklenen müşteri akışı (minutesDelta üzerinden deterministik + hafif varyans)
+      // Aktif şube formülüyle uyumlu: shop.level, seatingCapacity ve decorScore arka planda da ciroyu artırır!
+      const shopLevel = b.snapshot?.shop?.level || 1;
+      const baseRate = 0.036 + (shopLevel - 1) * 0.012;
+      const seatingMult = 1 + Math.max(0, (b.seatingCapacity || 6) - 6) * 0.025;
+      const decorTrafficMult = 1 + Math.max(0, (b.decorScore || 12) - 12) * 0.003;
+      const decorTicketMult = 1 + Math.max(0, (b.decorScore || 12) - 12) * 0.004 + (shopLevel - 1) * 0.06;
+
       const potentialFactor = (distDef?.customerPotential || 80) / 82;
       const repFactor = 0.62 + (b.neighborhoodReputation / 100) * 0.78;
       const hygFactor = b.hygiene >= 72 ? 1.06 : b.hygiene >= 52 ? 0.84 : 0.48;
       const stockFactor = b.stockHealthPct >= 40 ? 1.0 : 0.55;
 
       const expectedRate =
-        0.036 *
+        baseRate *
         minutesDelta *
         potentialFactor *
         repFactor *
         hygFactor *
         stockFactor *
+        seatingMult *
+        decorTrafficMult *
         mgrSkillFactor *
         regionalBonus *
         cultureDemandMult *
@@ -688,14 +699,14 @@ export class BranchSystem {
       const customersServedNow = wholeCustomers + fracCustomer;
 
       if (customersServedNow > 0) {
-        // Politika fiyat çarpanı
+        // Politika fiyat çarpanı + dekorasyon/seviye adisyon bonusu
         const branchPol = cm?.branchPolicies?.[b.id];
         const regionPol = cm?.regionPolicies?.[regionName];
         const priceMode = branchPol?.pricePolicy || regionPol?.pricePolicy || cm?.chainPolicy?.pricePolicy || 'enflasyon_takip';
         const pricePolicyMult = priceMode === 'mahalle_dinamik' ? 1.08 : priceMode === 'enflasyon_takip' ? 1.02 : 0.93;
 
         const avgTicket = Math.round(
-          138 * inf * pricePolicyMult * (0.9 + (b.neighborhoodReputation / 100) * 0.26)
+          138 * inf * pricePolicyMult * decorTicketMult * (0.9 + (b.neighborhoodReputation / 100) * 0.26)
         );
         const stepRevenue = avgTicket * customersServedNow;
 

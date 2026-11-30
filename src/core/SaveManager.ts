@@ -25,6 +25,10 @@ export interface SaveSlotMeta {
 }
 
 export class SaveManager {
+  private static autoSaveTimer: any = null;
+  private static pendingAutoSaveState: any = null;
+  private static unloadBound = false;
+
   public static createDefaultCandidatePool(): ManagerState[] {
     return MANAGER_CANDIDATE_TEMPLATES.map((tpl, idx) => ({
       id: `cand_init_${idx}`,
@@ -181,7 +185,14 @@ export class SaveManager {
     return state;
   }
 
-  public static saveAuto(state: GameState): void {
+  public static flushAutoSave(): void {
+    if (this.autoSaveTimer !== null) {
+      clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+    const state = this.pendingAutoSaveState;
+    if (!state) return;
+    this.pendingAutoSaveState = null;
     try {
       state.saveVersion = MANAGEMENT_CONFIG.saveVersion;
       const payload = {
@@ -194,7 +205,33 @@ export class SaveManager {
     }
   }
 
+  /**
+   * 1.5 saniyelik (1500ms) Debounce mekanizmalı otomatik kayıt.
+   * Çok şubeli oyunlarda peş peşe tıklamalarda senkron JSON.stringify gecikmesini önler.
+   */
+  public static saveAuto(state: GameState, immediate = false): void {
+    this.pendingAutoSaveState = state;
+
+    if (!this.unloadBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      this.unloadBound = true;
+      window.addEventListener('beforeunload', () => this.flushAutoSave());
+    }
+
+    if (immediate) {
+      this.flushAutoSave();
+      return;
+    }
+
+    if (this.autoSaveTimer !== null) {
+      clearTimeout(this.autoSaveTimer);
+    }
+    this.autoSaveTimer = setTimeout(() => {
+      this.flushAutoSave();
+    }, 1500);
+  }
+
   public static loadAuto(): GameState | null {
+    this.flushAutoSave();
     try {
       const raw = localStorage.getItem(AUTOSAVE_KEY);
       if (!raw) return null;
@@ -213,7 +250,7 @@ export class SaveManager {
         state
       };
       localStorage.setItem(SAVE_PREFIX + slotId, JSON.stringify(payload));
-      this.saveAuto(state);
+      this.saveAuto(state, true);
       return true;
     } catch (err) {
       console.error('Slot kaydı başarısız:', err);

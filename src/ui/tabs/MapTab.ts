@@ -103,17 +103,17 @@ export class MapTab {
         <div class="kpi-strip">
           <div class="kpi-box" style="${st.mapView.level === 'branch' ? 'border-color:var(--accent-secondary);' : ''}">
             <span class="kpi-label">1. KATMAN • MAHALLE İTİBARI (${activeBranch.districtName.toUpperCase()})</span>
-            <span class="kpi-value" style="color:var(--emerald);">${localRep} / 100</span>
+            <span class="kpi-value" style="color:var(--emerald);" data-bind="local-rep-kpi">${localRep} / 100</span>
             <span class="kpi-sub">Hijyen, servis hızı ve fiyat uyumundan doğrudan etkilenir</span>
           </div>
           <div class="kpi-box" style="${st.mapView.level === 'city' ? 'border-color:var(--accent-secondary);' : ''}">
             <span class="kpi-label">2. KATMAN • ${selectedProv.name.toUpperCase()} ŞEHİR İTİBARI</span>
-            <span class="kpi-value" style="color:var(--accent-secondary);">${cityRep} / 100</span>
+            <span class="kpi-value" style="color:var(--accent-secondary);" data-bind="city-rep-kpi">${cityRep} / 100</span>
             <span class="kpi-sub">${selectedProv.name} ilindeki tüm şubelerinizin ağırlıklı ortalaması</span>
           </div>
           <div class="kpi-box" style="${st.mapView.level === 'turkey' ? 'border-color:var(--accent-secondary);' : ''}">
             <span class="kpi-label">3. KATMAN • TÜRKİYE (ÜLKE MARKA) İTİBARI</span>
-            <span class="kpi-value" style="color:var(--sky);">${countryRep} / 100</span>
+            <span class="kpi-value" style="color:var(--sky);" data-bind="country-rep-kpi">${countryRep} / 100</span>
             <span class="kpi-sub">Tüm şehirlerin ortalaması + ulusal yayılım (${st.branches.length} Şube)</span>
           </div>
           <div class="kpi-box">
@@ -304,7 +304,7 @@ export class MapTab {
               <div class="card-title">🏪 Şubeler Arası Geçiş, Şube Bazlı Gelir-Gider ve Toplu Zincir Özeti</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <span class="badge badge-success">Zincir Günlük Ciro: +${Math.round(totalChainRev).toLocaleString('tr-TR')} ₺</span>
+              <span class="badge badge-success" data-bind="chain-rev-badge">Zincir Günlük Ciro: +${Math.round(totalChainRev).toLocaleString('tr-TR')} ₺</span>
               <span class="badge badge-warning">Kira+Vergi+Lojistik: -${Math.round(totalChainRent + totalChainLog).toLocaleString('tr-TR')} ₺/gün</span>
             </div>
           </div>
@@ -334,18 +334,18 @@ export class MapTab {
                       </div>
                     </div>
 
-                    <div class="exec-big-pct" style="color:${col};">
+                    <div class="exec-big-pct" style="color:${col};" data-bind="branch-cust-label:${b.id}">
                       ${b.todayCustomers} Müşteri
                     </div>
 
                     <div class="exec-metric-col">
                       <span class="exec-metric-label">BUGÜNKÜ CİRO</span>
-                      <span class="exec-metric-val" style="color:var(--emerald);">+${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺</span>
+                      <span class="exec-metric-val" style="color:var(--emerald);" data-bind="branch-rev-plus:${b.id}">+${Math.round(b.todayRevenue).toLocaleString('tr-TR')} ₺</span>
                     </div>
 
                     <div class="exec-metric-col">
                       <span class="exec-metric-label">MALZEME GİDERİ</span>
-                      <span class="exec-metric-val" style="color:var(--danger-light);">-${Math.round(b.todayIngredientCost).toLocaleString('tr-TR')} ₺</span>
+                      <span class="exec-metric-val" style="color:var(--danger-light);" data-bind="branch-ing-minus:${b.id}">-${Math.round(b.todayIngredientCost).toLocaleString('tr-TR')} ₺</span>
                     </div>
 
                     <div class="exec-metric-col">

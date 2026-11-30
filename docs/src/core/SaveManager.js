@@ -13,6 +13,10 @@ const AUTOSAVE_KEY = 'donerci_usta_autosave';
 
 
 export class SaveManager {
+  static autoSaveTimer = null;
+  static pendingAutoSaveState = null;
+  static unloadBound = false;
+
   static createDefaultCandidatePool() {
     return MANAGER_CANDIDATE_TEMPLATES.map((tpl, idx) => ({
       id: `cand_init_${idx}`,
@@ -169,7 +173,14 @@ export class SaveManager {
     return state;
   }
 
-  static saveAuto(state) {
+  static flushAutoSave() {
+    if (this.autoSaveTimer !== null) {
+      clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+    const state = this.pendingAutoSaveState;
+    if (!state) return;
+    this.pendingAutoSaveState = null;
     try {
       state.saveVersion = MANAGEMENT_CONFIG.saveVersion;
       const payload = {
@@ -182,7 +193,33 @@ export class SaveManager {
     }
   }
 
+  /**
+   * 1.5 saniyelik (1500ms) Debounce mekanizmalı otomatik kayıt.
+   * Çok şubeli oyunlarda peş peşe tıklamalarda senkron JSON.stringify gecikmesini önler.
+   */
+  static saveAuto(state, immediate = false) {
+    this.pendingAutoSaveState = state;
+
+    if (!this.unloadBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      this.unloadBound = true;
+      window.addEventListener('beforeunload', () => this.flushAutoSave());
+    }
+
+    if (immediate) {
+      this.flushAutoSave();
+      return;
+    }
+
+    if (this.autoSaveTimer !== null) {
+      clearTimeout(this.autoSaveTimer);
+    }
+    this.autoSaveTimer = setTimeout(() => {
+      this.flushAutoSave();
+    }, 1500);
+  }
+
   static loadAuto() {
+    this.flushAutoSave();
     try {
       const raw = localStorage.getItem(AUTOSAVE_KEY);
       if (!raw) return null;
@@ -201,7 +238,7 @@ export class SaveManager {
         state
       };
       localStorage.setItem(SAVE_PREFIX + slotId, JSON.stringify(payload));
-      this.saveAuto(state);
+      this.saveAuto(state, true);
       return true;
     } catch (err) {
       console.error('Slot kaydı başarısız:', err);
