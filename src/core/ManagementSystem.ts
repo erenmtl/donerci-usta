@@ -182,6 +182,79 @@ export class ManagementSystem {
     return { ok: true, msg: `${member.name} yönetici kadrosuna katıldı.` };
   }
 
+  /**
+   * Çıraktan Müdürlüğe: Şubede çalışan ve gerekli tecrübeye ulaşan bir 'Baş Usta'yı
+   * %100 Sadakatle (sıfır ciro kaçağı/zimmet) Şube Müdürü olarak terfi ettirir ve seçilen şubeye atar.
+   */
+  public static promoteStaffToBranchManager(
+    state: GameState,
+    staffId: string,
+    targetBranchId?: string
+  ): { ok: boolean; msg: string } {
+    const idx = state.staff.findIndex((s) => s.id === staffId);
+    if (idx === -1) {
+      return { ok: false, msg: 'Personel aktif şube kadrosunda bulunamadı.' };
+    }
+    const staff = state.staff[idx];
+
+    const isEligible =
+      staff.role === 'usta' &&
+      (staff.rank === 'usta' ||
+        staff.experienceDays >= MANAGEMENT_CONFIG.staffPromotionToManagerMinExp ||
+        staff.skill >= MANAGEMENT_CONFIG.staffPromotionToManagerMinSkill);
+
+    if (!isEligible) {
+      return {
+        ok: false,
+        msg: `${staff.name} henüz Baş Usta kademesine ulaşmadı (En az ${MANAGEMENT_CONFIG.staffPromotionToManagerMinExp} gün tecrübe veya %${MANAGEMENT_CONFIG.staffPromotionToManagerMinSkill} ustalık gerekir).`
+      };
+    }
+
+    staff.rank = 'mudur';
+    state.staff.splice(idx, 1);
+
+    const activeBranch = state.branches.find((b) => b.id === state.activeBranchId);
+    if (activeBranch) {
+      activeBranch.staffCount = state.staff.length;
+    }
+
+    const newMgr: ManagerState = {
+      id: `mgr_homegrown_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      name: staff.name,
+      title: 'Çıraklıktan Yetişme Baş Usta & Şube Müdürü',
+      level: 'sube',
+      skill: Math.min(98, staff.skill + 4),
+      honesty: 100,
+      loyalty: 100,
+      experience: Math.max(1, staff.experienceDays),
+      baseMonthlySalary: Math.round(MANAGEMENT_CONFIG.branchManagerBaseSalary * 0.9),
+      status: 'atanmamis',
+      isFamily: Boolean(staff.isFamily),
+      homegrown: true,
+      embezzledTotal: 0
+    };
+
+    state.chainManagement.managers.push(newMgr);
+
+    if (targetBranchId && targetBranchId !== 'none') {
+      this.assignManager(state, newMgr.id, targetBranchId);
+    }
+
+    state.storyLog.push({
+      day: state.time.day,
+      title: `🎖️ Çıraktan Müdürlüğe Terfi: ${newMgr.name}`,
+      text: `Kendi ocağınızda yetişen Baş Usta ${newMgr.name}, %100 Sadakat ve sıfır fire garantisiyle Şube Müdürü olarak terfi ettirildi!`
+    });
+
+    bus.emit('toast:show', {
+      title: `🎖️ Baş Usta Şube Müdürü Oldu: ${newMgr.name}`,
+      text: `Kendi yetiştirdiğiniz ${newMgr.name} (%100 Sadakat • %0 Ciro Kaçağı) yönetici kadrosuna terfi etti!`,
+      type: 'success'
+    });
+    bus.emit('state:updated', state);
+    return { ok: true, msg: `${newMgr.name} %100 sadakatle Şube Müdürü olarak terfi ettirildi!` };
+  }
+
   public static replenishCandidatePool(state: GameState): void {
     const cm = state.chainManagement;
     if (cm.candidatePool.length >= 6) return;

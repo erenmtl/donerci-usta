@@ -439,4 +439,118 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     expect(st.chainManagement.gastronomyStarStreakDays).toBe(10);
     expect(st.chainManagement.gastronomyStarAwarded).toBe(true);
   });
+
+  it('Mahalle Rakipleri & Esnaf Savaşları: Damping, El İlanı ve Usta Transferi rakip pazar payını eritmeli, %10 altında rakip iflas edip Mahalle Tekeli bonusu vermeli', () => {
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+    st.branches = [BranchSystem.createHeadquartersBranch(st)];
+    st.activeBranchId = st.branches[0].id;
+    st.finance.cash = 250000;
+
+    const hq = st.branches[0];
+    hq.neighborhoodReputation = 70;
+    st.shop.reputation = 70;
+
+    // Şubede %34 pazar payı ve 70 güç ile "Meşhur Hakiki Döner" açılsın
+    BranchSystem.spawnCompetitorOnBranch(st, hq.id, 'Meşhur Hakiki Döner', 34, 70);
+    expect(hq.competitor).toBeDefined();
+    expect(hq.competitor?.name).toBe('Meşhur Hakiki Döner');
+    expect(hq.competitor?.marketShare).toBe(34);
+
+    // (a) 3 Günlük Fiyat Kırma (Damping) ve (b) 4 Günlük El İlanı & Tadım Kampanyası başlat
+    expect(BranchSystem.startCompetitorDamping(st, hq.id).ok).toBe(true);
+    expect(BranchSystem.startCompetitorFlyerCampaign(st, hq.id).ok).toBe(true);
+
+    // 1 gün sonunda Damping (-8) + El İlanı (-5) = -13 pazar payı düşmeli (34 -> 21)
+    BranchSystem.updateAllCompetitorsDaily(st);
+    expect(hq.competitor?.marketShare).toBe(21);
+
+    // (c) Usta Transferi: Rakibin gücünü ve pazar payını anında yarıya indirmeli (21 -> 10)
+    expect(BranchSystem.poachCompetitorHeadChef(st, hq.id).ok).toBe(true);
+    expect(hq.competitor?.marketShare).toBe(10);
+    expect(hq.competitor?.strength).toBe(35);
+
+    // Ertesi gün kampanya etkisiyle %10'un altına düşüp iflas etmeli ve Mahalle Tekeli bonusu vermeli
+    const repBeforeBankruptcy = hq.neighborhoodReputation;
+    BranchSystem.updateAllCompetitorsDaily(st);
+    expect(hq.competitor).toBeUndefined();
+    expect(hq.monopolyBonusEarned).toBe(true);
+    expect(hq.neighborhoodReputation).toBeGreaterThan(repBeforeBankruptcy);
+  });
+
+  it('Çıraktan Müdürlüğe & Aile Dinamikleri: Baş Usta %100 sadakatle Şube Müdürü olmalı, düşük sadakatli dış müdür ciro kaçağı oluşturmalı ve aile olayları familyHarmony etkilemeli', () => {
+    const engine = new GameEngine();
+    const st = engine.state;
+    st.initialized = true;
+    st.branches = [BranchSystem.createHeadquartersBranch(st)];
+    st.activeBranchId = st.branches[0].id;
+    st.finance.cash = 350000;
+    st.quests.maxAllowedBranches = 5;
+    st.quests.completedQuestIds = ['q_t1_customers', 'q_t1_daily_rev', 'q_t1_local_rep', 'q_t1_hygiene', 'q_t2_open_second', 'q_t2_city_rep', 'q_t2_survive'];
+    st.reputation.cityReputations['istanbul'] = 80;
+    st.reputation.countryReputation = 80;
+
+    const dists = getDistrictsForProvince('istanbul').filter((d) => d.id !== st.branches[0].districtId);
+    expect(BranchSystem.openNewBranch(st, 'istanbul', dists[0].id).ok).toBe(true);
+    expect(BranchSystem.openNewBranch(st, 'istanbul', dists[1].id).ok).toBe(true);
+
+    const branchHomegrown = st.branches[1];
+    const branchExternal = st.branches[2];
+
+    // Dükkana usta işe al ve tecrübesini Baş Usta seviyesine çıkar
+    engine.hireStaff({
+      name: 'Emektar Kemal Usta',
+      role: 'usta',
+      skill: 80,
+      morale: 92,
+      baseSalary: 28000
+    });
+    const staffMember = st.staff[st.staff.length - 1];
+    expect(staffMember.loyalty).toBeDefined();
+    expect(staffMember.rank).toBe('usta');
+    staffMember.experienceDays = 15;
+
+    // Kemal Usta'yı 2. şubeye Şube Müdürü olarak terfi ettir (%100 sadakat, homegrown)
+    const promRes = ManagementSystem.promoteStaffToBranchManager(st, staffMember.id, branchHomegrown.id);
+    expect(promRes.ok).toBe(true);
+
+    const homegrownMgr = st.chainManagement.managers.find((m) => m.assignedId === branchHomegrown.id);
+    expect(homegrownMgr).toBeDefined();
+    expect(homegrownMgr?.loyalty).toBe(100);
+    expect(homegrownMgr?.homegrown).toBe(true);
+
+    // 3. şubeye dışarıdan düşük sadakatli (%48) müdür ata
+    const extMgrId = 'mgr_ext_low_loyalty';
+    st.chainManagement.managers.push({
+      id: extMgrId,
+      name: 'Dış Transfer Müdür',
+      title: 'Dışarıdan Alınan Müdür',
+      level: 'sube',
+      skill: 80,
+      honesty: 75,
+      loyalty: 48,
+      experience: 10,
+      baseMonthlySalary: 32000,
+      assignedId: branchExternal.id,
+      status: 'aktif',
+      embezzledTotal: 0
+    });
+    branchExternal.managerId = extMgrId;
+
+    // Arka plan simülasyonunda kendi yetiştirdiğimiz müdürde 0 kaçak, düşük sadakatli dış müdürde gizli ciro kaçağı oluşmalı
+    for (let h = 0; h < 8; h++) {
+      BranchSystem.simulateBackgroundBranchesIntraday(st, 120);
+    }
+
+    const extMgr = st.chainManagement.managers.find((m) => m.id === extMgrId);
+    expect(homegrownMgr?.embezzledTotal || 0).toBe(0);
+    expect(extMgr?.embezzledTotal || 0).toBeGreaterThan(0);
+
+    // Aile İlişkileri olayı: Amcaoğlu Cevahir müdürlük istediğinde kabul edilirse familyHarmony artmalı
+    const prevHarmony = st.family.familyHarmony || 84;
+    engine.applyEventChoice('aile_amcaoglu_mudurluk', 0);
+    expect(st.family.familyHarmony).toBeGreaterThan(prevHarmony);
+    expect(st.chainManagement.managers.some((m) => m.name.includes('Cevahir'))).toBe(true);
+  });
 });

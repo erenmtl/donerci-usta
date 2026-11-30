@@ -477,5 +477,17 @@ export const EN_PHRASE_PAIRS: Array<[string, string]> = [
   ['🏆 Altın Şiş Kazanıldı (+%15 Trafik)', '🏆 Golden Skewer Awarded (+15% Traffic)'],
   ['✨ Tüm Zincirde +%15 Kalıcı Müşteri Trafiği Aktif', '✨ +15% Permanent Customer Traffic Active Across Chain'],
   ['Bugün Kriteri Sağlayan Şubeler:', 'Branches Meeting Criteria Today:'],
-  ['Kesintisiz Seri:', 'Consecutive Streak:']
+  ['Kesintisiz Seri:', 'Consecutive Streak:'],
+  ['⚔️ ESNAF REKABETİ • AKTİF MAHALLE RAKİBİ', '⚔️ GUILD RIVALRY • ACTIVE NEIGHBORHOOD COMPETITOR'],
+  ['🔥 3 Günlük Fiyat Kırma (Damping: Maliyetine Satış • Günde -%8 Pay)', '🔥 3-Day Price Damping (Sell at Cost • -8% Rival Share/day)'],
+  ['📣 El İlanı & Tadım Kampanyası', '📣 Flyer & Tasting Campaign'],
+  ['👨‍🍳 Usta Transferi', '👨‍🍳 Poach Head Chef'],
+  ['🏆 Mahalle Tekeli', '🏆 Neighborhood Monopoly'],
+  ['🎖️ Şube Müdürü Yap (%100 Sadakat)', '🎖️ Promote to Branch Manager (100% Loyalty)'],
+  ['🎖️ Çıraklıktan Yetişme (%100 Sadakat)', '🎖️ Homegrown Apprentice (100% Loyalty)'],
+  ['⚠️ Dış Transfer (Gizli Fire Riski)', '⚠️ External Hire (Hidden Leakage Risk)'],
+  ['👑 BAŞ USTA', '👑 HEAD CHEF'],
+  ['🔪 KALFA', '🔪 JOURNEYMAN'],
+  ['🧹 ÇIRAK', '🧹 APPRENTICE'],
+  ['🤝 Aile Uyumu:', '🤝 Family Harmony:']
 ];

@@ -54,15 +54,28 @@ export interface MenuItemState {
   soldTotal: number;
 }
 
+export type StaffRank = 'cirak' | 'kalfa' | 'usta' | 'mudur';
+
 export interface StaffMember {
   id: string;
   name: string;
   role: 'usta' | 'kasiyer' | 'komi' | 'kurye';
+  rank?: StaffRank;
+  loyalty?: number;
   skill: number;
   morale: number;
   baseSalary: number;
   experienceDays: number;
   isFamily?: boolean;
+}
+
+export interface BranchCompetitor {
+  name: string;
+  marketShare: number;            // 10 - 50 (şubenin müşteri potansiyelinden çaldığı % pay)
+  strength: number;               // 20 - 100
+  activeCampaignDays: number;
+  dampingDaysLeft?: number;       // (a) 3 Günlük Fiyat Kırma (Damping)
+  flyerDaysLeft?: number;         // (b) 4 Günlük El İlanı & Tadım Kampanyası
 }
 
 export interface VeresiyeRecord {
@@ -184,6 +197,8 @@ export interface BranchState {
   todayNetProfit: number;
   todayCustomers: number;
   totalCumulativeProfit: number;
+  competitor?: BranchCompetitor;
+  monopolyBonusEarned?: boolean;
   snapshot?: BranchSnapshot;
 }
 
@@ -200,6 +215,7 @@ export interface ManagerState {
   assignedId?: string;           // Şube ID'si veya Bölge adı ('Marmara' vb.)
   status: ManagerStatus;
   isFamily?: boolean;            // Aileden yetişen çocuk mu?
+  homegrown?: boolean;           // Kendi tezgahımızdan yetişip terfi eden Baş Usta mı?
   familyMemberId?: string;
   embezzledTotal?: number;       // Teftiş edilene kadar gizli biriken zimmet
 }
@@ -320,6 +336,7 @@ export interface GameState {
     status: FamilyStatus;
     members: FamilyMember[];
     avgHappiness: number;
+    familyHarmony?: number;
     houseRentBase: number;
     unpaidBills: number;
   };

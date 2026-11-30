@@ -268,6 +268,7 @@ export class GameEngine {
         status: 'evli_cocuklu',
         members: [],
         avgHappiness: 84,
+        familyHarmony: 84,
         houseRentBase: 14000,
         unpaidBills: 0
       },
@@ -441,6 +442,7 @@ export class GameEngine {
       status: config.familyStatus,
       members: famTemplate.createMembers(fresh.player.age),
       avgHappiness: 84,
+      familyHarmony: 86,
       houseRentBase: famTemplate.houseRentBase,
       unpaidBills: 0
     };
@@ -798,10 +800,31 @@ export class GameEngine {
       ? 1 + MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct
       : 1.0;
 
+    // Aktif şubede mahalle rakibi varsa marketShare oranında müşteri potansiyelini çalar
+    const activeBranch = this.state.branches?.find((b) => b.id === this.state.activeBranchId);
+    const competitorMult = activeBranch?.competitor
+      ? Math.max(0.5, 1 - Math.min(50, Math.max(0, activeBranch.competitor.marketShare)) / 100)
+      : 1.0;
+
+    // Aile uyumu (familyHarmony) şube verimliliğini ve müşteri akışını etkiler
+    const familyHarmony = this.state.family?.familyHarmony ?? this.state.family?.avgHappiness ?? 84;
+    const familyHarmonyMult = 0.88 + (familyHarmony / 100) * 0.22;
+
     // Gerçekçi baz müşteri geliş hızı (Normal bir günde 20-35 müşteri, büyümüş dükkanda 45-65 müşteri)
     const baseRate = 0.036 + (this.state.shop.level - 1) * 0.012;
     const spawnRatePerMinute =
-      baseRate * phaseMult * seasonMult * specialMult * repMult * hygieneMult * menuFitMult * eventTrafficMult * socialBoost * gastronomyStarMult;
+      baseRate *
+      phaseMult *
+      seasonMult *
+      specialMult *
+      repMult *
+      hygieneMult *
+      menuFitMult *
+      eventTrafficMult *
+      socialBoost *
+      gastronomyStarMult *
+      competitorMult *
+      familyHarmonyMult;
 
     this.customerSpawnAccumulator += minutesDelta * spawnRatePerMinute;
 
@@ -930,7 +953,11 @@ export class GameEngine {
 
     this.state.shop.donerRollKg = Math.max(0, Math.round((this.state.shop.donerRollKg - 0.06) * 100) / 100);
 
-    if (isOnlineOrder) {
+    // Aktif şubede 3 Günlük Fiyat Kırma (Damping) varsa maliyetine satış yapılır
+    const activeBranch = this.state.branches?.find((b) => b.id === this.state.activeBranchId);
+    if (activeBranch?.competitor && (activeBranch.competitor.dampingDaysLeft || 0) > 0) {
+      orderRevenue = orderCost;
+    } else if (isOnlineOrder) {
       const commission = Math.round(orderRevenue * this.state.shop.onlineCommissionRate);
       orderRevenue -= commission;
       this.state.finance.todayStats.onlineOrdersServed += 1;
@@ -1104,8 +1131,20 @@ export class GameEngine {
         staffDailySalary += Math.round((member.baseSalary * st.finance.inflationIndex) / 30);
       }
       member.experienceDays += 1;
+      member.loyalty = Math.min(100, (member.loyalty ?? (member.isFamily ? 100 : 75)) + 1);
       if (member.experienceDays % 15 === 0) {
         member.skill = Math.min(100, member.skill + 2);
+      }
+      // Çırak -> Kalfa -> Baş Usta otomatik kariyer ilerlemesi
+      if (!member.rank || member.rank === 'cirak') {
+        if (member.experienceDays >= 6 || member.skill >= 68) {
+          member.rank = 'kalfa';
+        } else {
+          member.rank = 'cirak';
+        }
+      }
+      if (member.rank === 'kalfa' && (member.experienceDays >= MANAGEMENT_CONFIG.staffPromotionToManagerMinExp || member.skill >= 78)) {
+        member.rank = 'usta';
       }
     }
 
@@ -1143,6 +1182,10 @@ export class GameEngine {
         st.family.members.reduce((s, m) => s + m.happiness, 0) / st.family.members.length
       );
     }
+    st.family.familyHarmony = Math.max(
+      15,
+      Math.min(100, Math.round((st.family.familyHarmony ?? st.family.avgHappiness ?? 84) + timeBalanceDelta * 0.5))
+    );
 
     let dailyInvestIncome = 0;
     for (const h of st.finance.holdings) {
@@ -1448,9 +1491,12 @@ export class GameEngine {
     }
     this.state.finance.cash -= hiringFee;
     this.state.finance.todayStats.operatingCost += hiringFee;
+    const defaultRank = candidate.rank || (candidate.role === 'komi' ? 'cirak' : candidate.skill >= 74 ? 'usta' : 'kalfa');
     this.state.staff.push({
       ...candidate,
       id: 'staff_' + Date.now(),
+      rank: defaultRank,
+      loyalty: candidate.loyalty ?? (candidate.isFamily ? 100 : 78),
       experienceDays: 1
     });
     this.recalculateShopStats();
@@ -1471,8 +1517,14 @@ export class GameEngine {
     this.state.finance.todayStats.operatingCost += cost;
     member.skill = Math.min(100, member.skill + 10);
     member.morale = Math.min(100, member.morale + 12);
+    member.loyalty = Math.min(100, (member.loyalty ?? 78) + 8);
+    if ((!member.rank || member.rank === 'cirak') && member.skill >= 68) {
+      member.rank = 'kalfa';
+    } else if (member.rank === 'kalfa' && member.skill >= 78) {
+      member.rank = 'usta';
+    }
     this.recalculateShopStats();
-    bus.emit('toast:show', { title: 'Personel Eğitimi Tamamlandı', text: `${member.name} ustalık ve moral kazandı!`, type: 'success' });
+    bus.emit('toast:show', { title: 'Personel Eğitimi Tamamlandı', text: `${member.name} ustalık, sadakat ve moral kazandı!`, type: 'success' });
     bus.emit('state:updated', this.state);
   }
 
@@ -1534,6 +1586,42 @@ export class GameEngine {
       for (const m of this.state.family.members) {
         m.happiness = Math.max(10, Math.min(100, m.happiness + eff.familyHappinessDelta));
       }
+      if (this.state.family.members.length > 0) {
+        this.state.family.avgHappiness = Math.round(
+          this.state.family.members.reduce((s, m) => s + m.happiness, 0) / this.state.family.members.length
+        );
+      }
+    }
+    if (eff.familyHarmonyDelta) {
+      const currentHarmony = this.state.family.familyHarmony ?? this.state.family.avgHappiness ?? 84;
+      this.state.family.familyHarmony = Math.max(10, Math.min(100, currentHarmony + eff.familyHarmonyDelta));
+    }
+    if (eff.spawnCompetitor) {
+      BranchSystem.spawnCompetitorOnBranch(
+        this.state,
+        this.state.activeBranchId,
+        eff.spawnCompetitor.name,
+        eff.spawnCompetitor.marketShare,
+        eff.spawnCompetitor.strength
+      );
+    }
+    if (eff.appointCousinManager) {
+      const cousinId = 'mgr_cousin_' + Date.now();
+      this.state.chainManagement.managers.push({
+        id: cousinId,
+        name: 'Amcaoğlu Cevahir',
+        title: 'Akraba Şube Müdürü',
+        level: 'sube',
+        skill: 66,
+        honesty: 96,
+        loyalty: 100,
+        experience: 6,
+        baseMonthlySalary: Math.round(MANAGEMENT_CONFIG.branchManagerBaseSalary * 0.85),
+        status: 'atanmamis',
+        isFamily: true,
+        homegrown: true,
+        embezzledTotal: 0
+      });
     }
     if (eff.inflationDelta) {
       this.state.finance.inflationIndex = Math.round((this.state.finance.inflationIndex + eff.inflationDelta) * 1000) / 1000;

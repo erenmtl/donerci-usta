@@ -88,6 +88,16 @@ export interface ManagementConfigDef {
   gastronomyStarMinHygiene: number;
   gastronomyStarMinReputation: number;
   gastronomyStarTrafficBoostPct: number;
+
+  // Mahalle Rakipleri & Esnaf Savaşları
+  competitorFlyerCostBase: number;
+  competitorPoachChefCostBase: number;
+  competitorBankruptThreshold: number;
+  competitorMonopolyRepBonus: number;
+
+  // Çıraktan Müdürlüğe Terfi Gereksinimleri
+  staffPromotionToManagerMinExp: number;
+  staffPromotionToManagerMinSkill: number;
 }
 
 export const MANAGEMENT_CONFIG: ManagementConfigDef = {
@@ -164,8 +174,25 @@ export const MANAGEMENT_CONFIG: ManagementConfigDef = {
   gastronomyStarRequiredDays: 10,
   gastronomyStarMinHygiene: 90,
   gastronomyStarMinReputation: 85,
-  gastronomyStarTrafficBoostPct: 0.15
+  gastronomyStarTrafficBoostPct: 0.15,
+
+  competitorFlyerCostBase: 4800,
+  competitorPoachChefCostBase: 19500,
+  competitorBankruptThreshold: 10,
+  competitorMonopolyRepBonus: 12,
+
+  staffPromotionToManagerMinExp: 12,
+  staffPromotionToManagerMinSkill: 72
 };
+
+export const NEIGHBORHOOD_COMPETITOR_NAMES: string[] = [
+  'Meşhur Hakiki Döner',
+  'Mega Fast Döner',
+  'Kardeşler Odun Döner',
+  'Şahane Yaprak Döner',
+  'Saray Kebap & Döner',
+  'Altın Bıçak Dönercisi'
+];
 
 // Yönetici Aday Havuzu Şablonları
 export interface ManagerCandidateTemplate {

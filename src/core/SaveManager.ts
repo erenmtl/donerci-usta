@@ -189,6 +189,45 @@ export class SaveManager {
       }
     }
 
+    // Aile uyumu (familyHarmony) migrasyonu
+    if (state.family) {
+      if (state.family.familyHarmony === undefined) {
+        state.family.familyHarmony = state.family.avgHappiness ?? 84;
+      }
+    }
+
+    // Personel rank ve loyalty migrasyonu (aktif şube + şube snapshot'ları)
+    const migrateStaffList = (list?: GameState['staff']) => {
+      if (!Array.isArray(list)) return;
+      for (const s of list) {
+        if (s.loyalty === undefined) {
+          s.loyalty = s.isFamily ? 100 : Math.min(98, 72 + Math.floor((s.experienceDays || 1) * 1.2));
+        }
+        if (!s.rank) {
+          if (s.role === 'usta') {
+            s.rank = (s.experienceDays || 1) >= 10 || s.skill >= 76 ? 'usta' : 'kalfa';
+          } else if (s.role === 'komi') {
+            s.rank = (s.experienceDays || 1) >= 12 ? 'kalfa' : 'cirak';
+          } else {
+            s.rank = (s.experienceDays || 1) >= 15 ? 'usta' : 'kalfa';
+          }
+        }
+      }
+    };
+    migrateStaffList(state.staff);
+    for (const b of state.branches) {
+      if (b.snapshot?.staff) {
+        migrateStaffList(b.snapshot.staff);
+      }
+      if (b.competitor) {
+        b.competitor.marketShare = Math.max(0, Math.min(50, Number(b.competitor.marketShare) || 20));
+        b.competitor.strength = Math.max(10, Math.min(100, Number(b.competitor.strength) || 60));
+        b.competitor.activeCampaignDays = Number(b.competitor.activeCampaignDays) || 0;
+        b.competitor.dampingDaysLeft = Number(b.competitor.dampingDaysLeft) || 0;
+        b.competitor.flyerDaysLeft = Number(b.competitor.flyerDaysLeft) || 0;
+      }
+    }
+
     ReputationSystem.syncReputations(state);
     return state;
   }

@@ -5,7 +5,12 @@
 import type { GameState, BranchState, IngredientStock, MenuItemState } from '../types/index.ts';
 import { TURKEY_PROVINCES, getDistrictsForProvince, type DistrictDef } from '../data/turkey_map.ts';
 import { EXPANSION_CONFIG, QUEST_CATALOG } from '../data/quests.ts';
-import { MANAGEMENT_CONFIG, REGIONAL_CULTURE_MODIFIERS, LOCAL_RIVAL_CHAINS } from '../data/management.ts';
+import {
+  MANAGEMENT_CONFIG,
+  REGIONAL_CULTURE_MODIFIERS,
+  LOCAL_RIVAL_CHAINS,
+  NEIGHBORHOOD_COMPETITOR_NAMES
+} from '../data/management.ts';
 import { INGREDIENTS } from '../data/ingredients.ts';
 import { RECIPES } from '../data/recipes.ts';
 import { ReputationSystem } from './ReputationSystem.ts';
@@ -681,6 +686,15 @@ export class BranchSystem {
         ? 1 + MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct
         : 1.0;
 
+      // Mahalle Rakibi varsa pazar payı (marketShare %10-%50) oranında müşteri potansiyelini çalar
+      const competitorShareMult = b.competitor
+        ? Math.max(0.5, 1 - Math.min(50, Math.max(0, b.competitor.marketShare)) / 100)
+        : 1.0;
+
+      // Aile Uyumu (familyHarmony) şube verimliliğini doğrudan etkiler
+      const familyHarmony = state.family?.familyHarmony ?? state.family?.avgHappiness ?? 84;
+      const familyHarmonyMult = 0.88 + (familyHarmony / 100) * 0.22;
+
       const expectedRate =
         baseRate *
         minutesDelta *
@@ -695,7 +709,9 @@ export class BranchSystem {
         cultureDemandMult *
         campaignMult *
         rivalPressure *
-        gastronomyStarMult;
+        gastronomyStarMult *
+        competitorShareMult *
+        familyHarmonyMult;
 
       // Küçük zaman adımlarında olasılıksal, büyük adımlarda tam sayı + kesir
       const wholeCustomers = Math.floor(expectedRate);
@@ -713,7 +729,16 @@ export class BranchSystem {
         const avgTicket = Math.round(
           138 * inf * pricePolicyMult * decorTicketMult * rdTicketMult * (0.9 + (b.neighborhoodReputation / 100) * 0.26)
         );
-        const stepRevenue = avgTicket * customersServedNow;
+        let stepRevenue = avgTicket * customersServedNow;
+
+        // Dışarıdan doğrudan alınan ve sadakati düşük müdür varsa arka plandaki şube cirosundan gizli kaçak/fire oluşur!
+        // Kendi yetiştirdiğin (homegrown) veya aileden (isFamily) müdürlerin sadakati %100 olduğu için kaçak %0'dır.
+        if (branchMgr && !branchMgr.isFamily && !branchMgr.homegrown && branchMgr.loyalty < 80) {
+          const leakagePct = Math.min(0.18, ((80 - branchMgr.loyalty) / 100) * 0.25);
+          const leakedAmount = Math.round(stepRevenue * leakagePct);
+          stepRevenue = Math.max(0, stepRevenue - leakedAmount);
+          branchMgr.embezzledTotal = (branchMgr.embezzledTotal || 0) + leakedAmount;
+        }
 
         // Merkez Depo toplu alım indirimi, Ar-Ge Mutfağı, Besi Çiftliği enflasyon koruması ve tedarik krizi etkisi
         const warehouseDiscount = cm?.warehouse?.built ? cm.warehouse.bulkDiscountPct : 0;
@@ -732,7 +757,12 @@ export class BranchSystem {
           0.18,
           0.36 * (1 - warehouseDiscount - rdCostSaving - farmBaseSaving + crisisSurcharge - wasteReduction) * farmProtectionFactor
         );
-        const stepIngCost = Math.round(stepRevenue * costRatio);
+        let stepIngCost = Math.round(stepRevenue * costRatio);
+
+        // (a) 3 Günlük Fiyat Kırma (Damping) aktifse maliyetine satış yapılır (brüt kâr = 0)
+        if (b.competitor && (b.competitor.dampingDaysLeft || 0) > 0) {
+          stepRevenue = stepIngCost;
+        }
 
         b.todayCustomers += customersServedNow;
         b.todayRevenue += stepRevenue;
@@ -911,6 +941,9 @@ export class BranchSystem {
 
     ReputationSystem.syncReputations(state);
 
+    // Gün sonunda mahalle rakipleri ve esnaf savaşları döngüsünü çalıştır
+    this.updateAllCompetitorsDaily(state);
+
     return {
       totalChainRevenue,
       totalChainExpenses,
@@ -927,6 +960,254 @@ export class BranchSystem {
       b.todayStaffCost = 0;
       b.todayNetProfit = 0;
       b.todayCustomers = 0;
+    }
+  }
+
+  // ==========================================================================
+  // MAHALLE RAKİPLERİ & ESNAF SAVAŞLARI (BranchCompetitor)
+  // ==========================================================================
+
+  /**
+   * Belirtilen şubede (veya rastgele bir açık şubede) yeni bir mahalle rakibi dönerci açar.
+   */
+  public static spawnCompetitorOnBranch(
+    state: GameState,
+    targetBranchId?: string,
+    customName?: string,
+    initialShare = 26,
+    initialStrength = 65
+  ): BranchState | null {
+    const candidates = state.branches.filter((b) => !b.isFranchise && !b.competitor);
+    const branch = targetBranchId
+      ? state.branches.find((b) => b.id === targetBranchId)
+      : candidates[Math.floor(Math.random() * candidates.length)];
+
+    if (!branch || branch.competitor) return null;
+
+    const compName =
+      customName ||
+      NEIGHBORHOOD_COMPETITOR_NAMES[Math.floor(Math.random() * NEIGHBORHOOD_COMPETITOR_NAMES.length)];
+
+    branch.competitor = {
+      name: compName,
+      marketShare: Math.max(10, Math.min(50, Math.round(initialShare))),
+      strength: Math.max(25, Math.min(100, Math.round(initialStrength))),
+      activeCampaignDays: 0,
+      dampingDaysLeft: 0,
+      flyerDaysLeft: 0
+    };
+
+    state.storyLog.push({
+      day: state.time.day,
+      title: `⚔️ Mahallede Rakip Dönerci Açıldı: ${compName} (${branch.districtName})`,
+      text: `${branch.name} şubesinin karşısına "${compName}" açıldı ve mahalle müşteri potansiyelinin %${branch.competitor.marketShare} kadarını çekmeye başladı!`
+    });
+
+    bus.emit('toast:show', {
+      title: `⚔️ Rakip Dönerci Açıldı: ${compName}!`,
+      text: `${branch.districtName} şubenizin sokağında açılan rakip, müşteri potansiyelinden %${branch.competitor.marketShare} pay çalıyor!`,
+      type: 'warning'
+    });
+    return branch;
+  }
+
+  /**
+   * Rakibin marketShare değeri %10'un altına düştüğünde rakip iflas edip kapanır ve
+   * oyuncuya 'Mahalle Tekeli' itibar bonusu verir.
+   */
+  public static checkAndResolveCompetitorBankruptcy(state: GameState, branch: BranchState): boolean {
+    if (!branch.competitor) return false;
+    if (branch.competitor.marketShare >= MANAGEMENT_CONFIG.competitorBankruptThreshold) {
+      return false;
+    }
+
+    const defeatedName = branch.competitor.name;
+    branch.competitor = undefined;
+    branch.monopolyBonusEarned = true;
+
+    const bonusRep = MANAGEMENT_CONFIG.competitorMonopolyRepBonus;
+    branch.neighborhoodReputation = Math.min(100, branch.neighborhoodReputation + bonusRep);
+    if (branch.id === state.activeBranchId) {
+      state.shop.reputation = Math.min(100, state.shop.reputation + bonusRep);
+    }
+    state.reputation.cityReputations[branch.provinceId] = Math.min(
+      100,
+      (state.reputation.cityReputations[branch.provinceId] || 60) + Math.round(bonusRep * 0.5)
+    );
+    ReputationSystem.syncReputations(state);
+
+    state.storyLog.push({
+      day: state.time.day,
+      title: `🏆 Mahalle Tekeli Zaferi: ${defeatedName} Kepenk İndirdi!`,
+      text: `${branch.districtName} sokağındaki rakip "${defeatedName}" pazar payı %10'un altına düşünce iflas edip kapandı! (+${bonusRep} Mahalle Tekeli İtibar Bonusu)`
+    });
+
+    bus.emit('toast:show', {
+      title: `🏆 Mahalle Tekeli! ${defeatedName} İflas Etti!`,
+      text: `${branch.districtName} şubesindeki rakip kepenk kapattı! Sokağın tek hakimi oldunuz (+${bonusRep} İtibar Bonusu).`,
+      type: 'success'
+    });
+    return true;
+  }
+
+  /**
+   * (a) 3 Günlük Fiyat Kırma (Damping):
+   * Maliyetine satış yaparak rakibin pazar payını 3 gün boyunca her gün %8 eritir.
+   */
+  public static startCompetitorDamping(state: GameState, branchId: string): { ok: boolean; msg: string } {
+    const branch = state.branches.find((b) => b.id === branchId);
+    if (!branch || !branch.competitor) {
+      return { ok: false, msg: 'Bu şubede aktif bir mahalle rakibi bulunmuyor.' };
+    }
+    if ((branch.competitor.dampingDaysLeft || 0) > 0) {
+      return { ok: false, msg: `Bu şubede zaten ${branch.competitor.dampingDaysLeft} gün sürecek Fiyat Kırma (Damping) aktif.` };
+    }
+
+    branch.competitor.dampingDaysLeft = 3;
+    branch.competitor.activeCampaignDays = Math.max(branch.competitor.activeCampaignDays || 0, 3);
+
+    bus.emit('toast:show', {
+      title: `🔥 3 Günlük Fiyat Kırma (Damping) Başladı!`,
+      text: `${branch.districtName} şubesinde 3 gün maliyetine satış yapılarak "${branch.competitor.name}" pazar payı her gün %8 eritilecek!`,
+      type: 'info'
+    });
+    bus.emit('state:updated', state);
+    return { ok: true, msg: '3 Günlük Fiyat Kırma (Damping) başlatıldı.' };
+  }
+
+  /**
+   * (b) El İlanı & Tadım Kampanyası:
+   * Nakit karşılığı 4 gün boyunca rakibin payını her gün %5 azaltır ve şube itibarını artırır.
+   */
+  public static startCompetitorFlyerCampaign(state: GameState, branchId: string): { ok: boolean; msg: string } {
+    const branch = state.branches.find((b) => b.id === branchId);
+    if (!branch || !branch.competitor) {
+      return { ok: false, msg: 'Bu şubede aktif bir mahalle rakibi bulunmuyor.' };
+    }
+    if ((branch.competitor.flyerDaysLeft || 0) > 0) {
+      return { ok: false, msg: `Bu şubede zaten ${branch.competitor.flyerDaysLeft} gün sürecek El İlanı & Tadım Kampanyası aktif.` };
+    }
+
+    const cost = Math.round(MANAGEMENT_CONFIG.competitorFlyerCostBase * state.finance.inflationIndex);
+    if (state.finance.cash < cost) {
+      return { ok: false, msg: `El İlanı & Tadım Kampanyası için ${cost.toLocaleString('tr-TR')} ₺ nakit gerekiyor.` };
+    }
+
+    state.finance.cash -= cost;
+    state.finance.todayStats.operatingCost += cost;
+    branch.competitor.flyerDaysLeft = 4;
+    branch.competitor.activeCampaignDays = Math.max(branch.competitor.activeCampaignDays || 0, 4);
+
+    // Anında itibar artışı (+4)
+    branch.neighborhoodReputation = Math.min(100, branch.neighborhoodReputation + 4);
+    if (branch.id === state.activeBranchId) {
+      state.shop.reputation = Math.min(100, state.shop.reputation + 4);
+    }
+    ReputationSystem.syncReputations(state);
+
+    bus.emit('toast:show', {
+      title: `📣 El İlanı & Tadım Kampanyası Başladı!`,
+      text: `${branch.districtName} şubesinde 4 gün boyunca "${branch.competitor.name}" pazar payı her gün %5 azalacak ve şube itibarı yükseldi!`,
+      type: 'success'
+    });
+    bus.emit('state:updated', state);
+    return { ok: true, msg: '4 Günlük El İlanı & Tadım Kampanyası başlatıldı.' };
+  }
+
+  /**
+   * (c) Usta Transferi:
+   * Yüksek nakit karşılığı rakibin baş ustasını transfer edip rakibin gücünü ve pazar payını anında yarıya indirir.
+   */
+  public static poachCompetitorHeadChef(state: GameState, branchId: string): { ok: boolean; msg: string } {
+    const branch = state.branches.find((b) => b.id === branchId);
+    if (!branch || !branch.competitor) {
+      return { ok: false, msg: 'Bu şubede aktif bir mahalle rakibi bulunmuyor.' };
+    }
+
+    const cost = Math.round(MANAGEMENT_CONFIG.competitorPoachChefCostBase * state.finance.inflationIndex);
+    if (state.finance.cash < cost) {
+      return { ok: false, msg: `Rakibin baş ustasını transfer etmek için ${cost.toLocaleString('tr-TR')} ₺ nakit gerekiyor.` };
+    }
+
+    state.finance.cash -= cost;
+    state.finance.todayStats.operatingCost += cost;
+
+    const comp = branch.competitor;
+    comp.strength = Math.max(10, Math.floor(comp.strength / 2));
+    comp.marketShare = Math.floor(comp.marketShare / 2);
+
+    // Transfer edilen baş ustayı şube kadrosuna da ekle (aktif şubeyse doğrudan staff listesine)
+    const transferredChef = {
+      id: 'staff_poached_' + Date.now(),
+      name: `${comp.name.split(' ')[0]} Baş Ustası`,
+      role: 'usta' as const,
+      rank: 'usta' as const,
+      loyalty: 86,
+      skill: 85,
+      morale: 92,
+      baseSalary: 29500,
+      experienceDays: 14
+    };
+    if (branch.id === state.activeBranchId) {
+      state.staff.push(transferredChef);
+    } else if (branch.snapshot?.staff) {
+      branch.snapshot.staff.push(transferredChef);
+    }
+    branch.staffCount += 1;
+
+    const bankrupted = this.checkAndResolveCompetitorBankruptcy(state, branch);
+    if (!bankrupted) {
+      bus.emit('toast:show', {
+        title: `👨‍🍳 Rakibin Baş Ustası Transfer Edildi!`,
+        text: `"${comp.name}" baş ustasını kadronuza kattınız! Rakibin gücü ve pazar payı (%${comp.marketShare}) anında yarıya indi!`,
+        type: 'success'
+      });
+    }
+    bus.emit('state:updated', state);
+    return { ok: true, msg: 'Rakibin baş ustası transfer edildi!' };
+  }
+
+  /**
+   * Gün sonunda tüm şubelerdeki aktif rakiplerin kampanya etkilerini (Damping -%8/gün, El İlanı -%5/gün)
+   * işletir, %10'un altına düşenleri iflas ettirir ve zaman zaman yeni rakip açılışını tetikler.
+   */
+  public static updateAllCompetitorsDaily(state: GameState): void {
+    for (const b of state.branches) {
+      if (b.isFranchise) continue;
+      const comp = b.competitor;
+      if (comp) {
+        if ((comp.dampingDaysLeft || 0) > 0) {
+          comp.marketShare -= 8;
+          comp.dampingDaysLeft = Math.max(0, (comp.dampingDaysLeft || 0) - 1);
+        }
+        if ((comp.flyerDaysLeft || 0) > 0) {
+          comp.marketShare -= 5;
+          comp.flyerDaysLeft = Math.max(0, (comp.flyerDaysLeft || 0) - 1);
+          b.neighborhoodReputation = Math.min(100, b.neighborhoodReputation + 1);
+          if (b.id === state.activeBranchId) {
+            state.shop.reputation = Math.min(100, state.shop.reputation + 1);
+          }
+        }
+        comp.activeCampaignDays = Math.max(comp.dampingDaysLeft || 0, comp.flyerDaysLeft || 0);
+
+        // Oyuncu hiçbir karşı aksiyon almıyorsa ve şube itibarı düşükse rakip hafif güç kazanabilir
+        if (comp.activeCampaignDays === 0 && b.neighborhoodReputation < 65 && comp.marketShare < 46) {
+          comp.marketShare = Math.min(50, comp.marketShare + 1);
+        }
+
+        this.checkAndResolveCompetitorBankruptcy(state, b);
+      }
+    }
+
+    // 4. günden itibaren rakibi olmayan bir şubede %14 olasılıkla yeni bir mahalle rakibi açılabilir
+    if (state.time.day >= 4 && Math.random() < 0.14) {
+      const withoutComp = state.branches.filter((b) => !b.isFranchise && !b.competitor);
+      if (withoutComp.length > 0) {
+        const target = withoutComp[Math.floor(Math.random() * withoutComp.length)];
+        const share = 20 + Math.floor(Math.random() * 18); // %20 - %37
+        const strength = 55 + Math.floor(Math.random() * 30);
+        this.spawnCompetitorOnBranch(state, target.id, undefined, share, strength);
+      }
     }
   }
 }

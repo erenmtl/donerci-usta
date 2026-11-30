@@ -19,6 +19,7 @@ import { ReputationSystem } from '../../core/ReputationSystem.ts';
 import { QuestSystem } from '../../core/QuestSystem.ts';
 import { BranchSystem } from '../../core/BranchSystem.ts';
 import { ManagementSystem } from '../../core/ManagementSystem.ts';
+import { MANAGEMENT_CONFIG } from '../../data/management.ts';
 import { MapRenderer } from '../../render/MapRenderer.ts';
 
 export class StaffTab {
@@ -67,20 +68,40 @@ export class StaffTab {
                   ${st.staff
                     .map((m) => {
                       const monthlySal = m.isFamily ? 0 : Math.round(m.baseSalary * st.finance.inflationIndex);
+                      const rankKey = m.rank || (m.role === 'usta' ? (m.experienceDays >= 12 || m.skill >= 72 ? 'usta' : 'kalfa') : m.role === 'komi' ? 'cirak' : 'kalfa');
+                      const rankLabel = rankKey === 'usta' ? '👑 BAŞ USTA' : rankKey === 'kalfa' ? '🔪 KALFA' : rankKey === 'mudur' ? '👔 MÜDÜR' : '🧹 ÇIRAK';
+                      const loyaltyVal = m.loyalty ?? (m.isFamily ? 100 : 78);
+                      const canPromoteMgr =
+                        m.role === 'usta' &&
+                        (rankKey === 'usta' ||
+                          m.experienceDays >= MANAGEMENT_CONFIG.staffPromotionToManagerMinExp ||
+                          m.skill >= MANAGEMENT_CONFIG.staffPromotionToManagerMinSkill);
                       return `
                       <div class="game-card">
                         <div class="card-head">
                           <div>
-                            <div class="card-title">${m.name} (${m.role.toUpperCase()})</div>
-                            <div class="card-subtitle">Deneyim: ${m.experienceDays} Gün • ${m.isFamily ? 'Aile Üyesi (Maaşsız)' : `Maaş: ${monthlySal.toLocaleString('tr-TR')} ₺/ay`}</div>
+                            <div class="card-title">
+                              ${m.name} (${m.role.toUpperCase()})
+                              <span class="badge ${rankKey === 'usta' ? 'badge-warning' : 'badge-info'}" style="margin-left:6px;">${rankLabel}</span>
+                            </div>
+                            <div class="card-subtitle">
+                              Deneyim: ${m.experienceDays} Gün • Sadakat: <strong>%${loyaltyVal}</strong> • ${m.isFamily ? 'Aile Üyesi (Maaşsız)' : `Maaş: ${monthlySal.toLocaleString('tr-TR')} ₺/ay`}
+                            </div>
                           </div>
                           <span class="badge badge-info">Ustalık: %${m.skill}</span>
                         </div>
                         <div class="progress-bar"><div class="progress-fill good" style="width:${m.skill}%"></div></div>
-                        <div style="display:flex;gap:8px;">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
                           <button class="btn btn-primary btn-sm" data-train-staff="${m.id}">
                             🎓 Eğitime Gönder (${Math.round(2500 * st.finance.inflationIndex).toLocaleString('tr-TR')} ₺)
                           </button>
+                          ${
+                            m.role === 'usta'
+                              ? `<button class="btn btn-success btn-sm" data-promote-staff-mgr="${m.id}" ${canPromoteMgr ? '' : 'disabled'} title="En az ${MANAGEMENT_CONFIG.staffPromotionToManagerMinExp} gün tecrübe veya %${MANAGEMENT_CONFIG.staffPromotionToManagerMinSkill} ustalık gerekir">
+                                  🎖️ Şube Müdürü Yap (%100 Sadakat)
+                                </button>`
+                              : ''
+                          }
                           <button class="btn btn-danger btn-sm" data-fire-staff="${m.id}">İşten Çıkar</button>
                         </div>
                       </div>
@@ -162,6 +183,19 @@ export class StaffTab {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).getAttribute('data-fire-staff');
         if (id) ui.engine.fireStaff(id);
+      });
+    });
+
+    container.querySelectorAll('[data-promote-staff-mgr]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).getAttribute('data-promote-staff-mgr');
+        if (!id) return;
+        // Yönetici bekleyen ilk öz şubeye veya merkeze terfi ettir
+        const unmanagedBranch = st.branches.find((b) => !b.isFranchise && !b.managerId && !b.isHeadquarters);
+        const res = ManagementSystem.promoteStaffToBranchManager(st, id, unmanagedBranch?.id);
+        if (!res.ok) {
+          ui.showToast('Terfi Başarısız', res.msg, 'warning');
+        }
       });
     });
   }

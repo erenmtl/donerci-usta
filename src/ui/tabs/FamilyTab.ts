@@ -37,7 +37,7 @@ export class FamilyTab {
               Dükkan ile ev arasındaki zaman dengesini koruyun. Yıllar geçtikçe büyüyen çocuklarınız dükkanda çalışabilir ve işi devralabilir!
             </p>
           </div>
-          <span class="badge badge-info">Usta Yaşı: ${st.player.age} • Yıl ${st.time.year}</span>
+          <span class="badge badge-info">Usta Yaşı: ${st.player.age} • Yıl ${st.time.year} • 🤝 Aile Uyumu: %${st.family.familyHarmony ?? st.family.avgHappiness ?? 84}</span>
         </div>
 
         <div class="dashboard-2col">

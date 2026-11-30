@@ -18,9 +18,12 @@ export interface GameEventDef {
       hygieneDelta?: number;
       energyDelta?: number;
       familyHappinessDelta?: number;
+      familyHarmonyDelta?: number; // Aile Uyumunu (ve şube verimliliğini) doğrudan etkiler
       inflationDelta?: number;
       trafficMultiplierDelta?: number; // Günlük müşteri geliş hızını doğrudan etkiler!
       addVeresiye?: { debtorName: string; amount: number; trustScore: number; note: string };
+      spawnCompetitor?: { name?: string; marketShare: number; strength: number };
+      appointCousinManager?: boolean;
     };
   }>;
 }
@@ -464,6 +467,104 @@ export const RANDOM_EVENTS: GameEventDef[] = [
           cashDelta: -500,
           reputationDelta: 5,
           trafficMultiplierDelta: 0.20
+        }
+      }
+    ]
+  },
+
+  // AİLE İLİŞKİLERİ, AKRABA TALEPLERİ VE MAHALLE RAKİBİ AÇILIŞ OLAYLARI
+  {
+    id: 'aile_amcaoglu_mudurluk',
+    category: 'aile',
+    title: 'Amcaoğlu Cevahir Yeni Şubeye Müdürlük & Ortaklık İstiyor!',
+    icon: '👨‍👦',
+    description: 'Memleketten amcan aradı: "Yeğenim maşallah dükkanları büyütmüşsün. Bizim Cevahir boşta, yeni şubenin başına müdür yap da yabancıya gitmesin!" Aile büyükleri kararını bekliyor.',
+    choices: [
+      {
+        label: 'Amcaoğlu Cevahir’i Kırmayıp Şube Müdürü Kadrosuna Al (+14 Aile Uyumu)',
+        outcomeText: 'Amcan ve tüm sülale çok sevindi! Cevahir yüksek aile sadakatiyle ama orta seviye yetenekle yönetici kadrosuna katıldı, aile uyumu ve şube morali yükseldi.',
+        effects: {
+          familyHappinessDelta: 10,
+          familyHarmonyDelta: 14,
+          appointCousinManager: true
+        }
+      },
+      {
+        label: 'Müdürlük Yerine Harçlık Verip Çıraklıktan Başlamasını Öner (-1.500 ₺)',
+        outcomeText: 'Amcan biraz homurdansa da harçlığı görünce yumuşadı. İş disiplinin bozulmadı.',
+        effects: {
+          cashDelta: -1500,
+          familyHarmonyDelta: 4,
+          reputationDelta: 2
+        }
+      },
+      {
+        label: 'Kesin Bir Dille Reddet ("Dükkan İşine Akraba Karıştırmam!")',
+        outcomeText: 'Profesyonel duruşunu korudun ama bayram sofrasında soğuk rüzgarlar esti; aile uyumu düştü.',
+        effects: {
+          familyHappinessDelta: -8,
+          familyHarmonyDelta: -14
+        }
+      }
+    ]
+  },
+  {
+    id: 'aile_buyuk_sofra_destegi',
+    category: 'aile',
+    title: 'Aile Büyüklerinden Pazar Kahvaltısı ve Manevi Destek!',
+    icon: '🥘',
+    description: 'Eşin ve aile büyükleri yoğun çalışma temponu görünce tüm aileyi ve şube ustalarını büyük bir pazar sofrasında buluşturmak istiyor.',
+    choices: [
+      {
+        label: 'Tüm Aileyi ve Baş Ustaları Ziyafete Davet Et (-1.200 ₺)',
+        outcomeText: 'Birlik ve beraberlik duygusu tavan yaptı! Aile uyumu ve şubelerin çalışma verimliliği gözle görülür biçimde arttı.',
+        effects: {
+          cashDelta: -1200,
+          familyHappinessDelta: 14,
+          familyHarmonyDelta: 16,
+          energyDelta: 15,
+          trafficMultiplierDelta: 0.18
+        }
+      },
+      {
+        label: 'Kısa Bir Çay Sohbetiyle Yetinip Dükkana Dön',
+        outcomeText: 'Yine de aile büyüklerinin hayır duasını aldın.',
+        effects: {
+          familyHarmonyDelta: 5,
+          energyDelta: 5
+        }
+      }
+    ]
+  },
+  {
+    id: 'mahalle_yeni_rakip_acildi',
+    category: 'esnaf',
+    title: 'Sokağın Karşısına Rakip Dönerci Açıldı: "Meşhur Hakiki Döner"!',
+    icon: '⚔️',
+    description: 'Sabah bir baktın ki karşı köşedeki boş dükkana dev kırmızı tabelayla "Meşhur Hakiki Döner" açılmış! Palyaço ve balonlarla müşteri çekmeye çalışıyorlar.',
+    choices: [
+      {
+        label: 'Hemen Karşı Hamle Hazırla ve Dükkan Sekmesinden Rekabet Başlat!',
+        outcomeText: 'Rakip dönerci mahalle pazarından pay çalmaya başladı. Dükkan veya Harita sekmesindeki "Esnaf Rekabeti" panelinden Damping, El İlanı veya Usta Transferi ile rakibi iflas ettirebilirsin!',
+        effects: {
+          spawnCompetitor: {
+            name: 'Meşhur Hakiki Döner',
+            marketShare: 26,
+            strength: 68
+          }
+        }
+      },
+      {
+        label: 'Önce Kapı Önünde Tadım İkramıyla İlk Dalga Müşteriyi Tut (-950 ₺)',
+        outcomeText: 'Tadım ikramın sayesinde rakip daha düşük bir pazar payıyla (%18) başlayabildi!',
+        effects: {
+          cashDelta: -950,
+          reputationDelta: 3,
+          spawnCompetitor: {
+            name: 'Mega Fast Döner',
+            marketShare: 18,
+            strength: 56
+          }
         }
       }
     ]

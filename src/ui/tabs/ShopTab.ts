@@ -19,6 +19,7 @@ import { ReputationSystem } from '../../core/ReputationSystem.ts';
 import { QuestSystem } from '../../core/QuestSystem.ts';
 import { BranchSystem } from '../../core/BranchSystem.ts';
 import { ManagementSystem } from '../../core/ManagementSystem.ts';
+import { MANAGEMENT_CONFIG } from '../../data/management.ts';
 import { MapRenderer } from '../../render/MapRenderer.ts';
 
 export class ShopTab {
@@ -28,6 +29,10 @@ export class ShopTab {
     const ct = st.finance.todayStats.byCustomerType || { ogrenci: 8, isci: 5, aile: 4, turist: 2, esnaf: 4 };
     const menuFit = ui.engine.getNeighborhoodMenuFitScore();
     const trafficPct = Math.round((st.shop.trafficMultiplier || 1.0) * 100);
+    const activeBranch = st.branches?.find((b) => b.id === st.activeBranchId);
+    const comp = activeBranch?.competitor;
+    const flyerCost = Math.round(MANAGEMENT_CONFIG.competitorFlyerCostBase * st.finance.inflationIndex);
+    const poachCost = Math.round(MANAGEMENT_CONFIG.competitorPoachChefCostBase * st.finance.inflationIndex);
 
     const topRecipes = RECIPES.filter((r) => st.menu[r.id]?.active)
       .slice(0, 5)
@@ -102,6 +107,48 @@ export class ShopTab {
             <span class="kpi-sub">${st.shop.hygiene < 70 ? '⚠️ Hijyen Düşük! Denetim/Şikayet Riski' : '✓ Hijyen Güvenli Seviyede'}</span>
           </div>
         </div>
+
+        ${
+          comp
+            ? `
+          <div class="game-card" style="margin-bottom:14px;border-color:var(--danger);background:rgba(240,93,94,0.06);">
+            <div class="card-head" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <span class="card-kicker" style="color:var(--danger-light);">⚔️ ESNAF REKABETİ • AKTİF MAHALLE RAKİBİ</span>
+                <div class="card-title">🏪 Rakip: "${comp.name}" — Pazar Payı: %${comp.marketShare} • Güç: ${comp.strength}/100</div>
+                <div class="card-subtitle">
+                  Bu rakip şubenizin müşteri potansiyelinden <strong>%${comp.marketShare}</strong> pay çalıyor! Pazar payını <strong>%10'un altına</strong> düşürürseniz iflas edip kapanır ve <strong>+${MANAGEMENT_CONFIG.competitorMonopolyRepBonus} Mahalle Tekeli</strong> itibar bonusu kazanırsınız.
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${(comp.dampingDaysLeft || 0) > 0 ? `<span class="badge badge-warning">🔥 Damping Aktif (${comp.dampingDaysLeft}g • -%8/gün)</span>` : ''}
+                ${(comp.flyerDaysLeft || 0) > 0 ? `<span class="badge badge-info">📣 El İlanı Aktif (${comp.flyerDaysLeft}g • -%5/gün)</span>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button class="btn btn-outline btn-sm" id="btn-comp-damping" ${(comp.dampingDaysLeft || 0) > 0 ? 'disabled' : ''}>
+                🔥 3 Günlük Fiyat Kırma (Damping: Maliyetine Satış • Günde -%8 Pay)
+              </button>
+              <button class="btn btn-primary btn-sm" id="btn-comp-flyer" ${(comp.flyerDaysLeft || 0) > 0 ? 'disabled' : ''}>
+                📣 El İlanı & Tadım Kampanyası (${flyerCost.toLocaleString('tr-TR')} ₺ • 4 Gün -%5/gün + İtibar)
+              </button>
+              <button class="btn btn-danger btn-sm" id="btn-comp-poach">
+                👨‍🍳 Usta Transferi (${poachCost.toLocaleString('tr-TR')} ₺ • Rakip Gücünü & Payını Anında Yarıya İndir!)
+              </button>
+            </div>
+          </div>
+        `
+            : activeBranch?.monopolyBonusEarned
+              ? `
+          <div class="game-card" style="margin-bottom:14px;border-color:var(--emerald);padding:10px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:0.84rem;font-weight:800;color:var(--emerald);">🏆 Mahalle Tekeli: Bu sokaktaki rakip dönerciyi iflas ettirdiniz, sokağın tek hakimisiniz!</span>
+              <span class="badge badge-success">+${MANAGEMENT_CONFIG.competitorMonopolyRepBonus} Tekel İtibar Bonusu</span>
+            </div>
+          </div>
+        `
+              : ''
+        }
 
         ${
           ui.shopSubTab === 'operasyon'
@@ -433,6 +480,24 @@ export class ShopTab {
       SaveManager.saveAuto(st);
     });
     container.querySelector('#btn-finish-day-early')?.addEventListener('click', () => ui.engine.finishDay());
+
+    container.querySelector('#btn-comp-damping')?.addEventListener('click', () => {
+      if (!activeBranch) return;
+      const res = BranchSystem.startCompetitorDamping(st, activeBranch.id);
+      if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
+    });
+
+    container.querySelector('#btn-comp-flyer')?.addEventListener('click', () => {
+      if (!activeBranch) return;
+      const res = BranchSystem.startCompetitorFlyerCampaign(st, activeBranch.id);
+      if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
+    });
+
+    container.querySelector('#btn-comp-poach')?.addEventListener('click', () => {
+      if (!activeBranch) return;
+      const res = BranchSystem.poachCompetitorHeadChef(st, activeBranch.id);
+      if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
+    });
 
     container.querySelectorAll('[data-buy-furniture]').forEach((btn) => {
       btn.addEventListener('click', () => {

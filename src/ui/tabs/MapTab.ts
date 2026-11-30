@@ -19,6 +19,7 @@ import { ReputationSystem } from '../../core/ReputationSystem.ts';
 import { QuestSystem } from '../../core/QuestSystem.ts';
 import { BranchSystem } from '../../core/BranchSystem.ts';
 import { ManagementSystem } from '../../core/ManagementSystem.ts';
+import { MANAGEMENT_CONFIG } from '../../data/management.ts';
 import { MapRenderer } from '../../render/MapRenderer.ts';
 
 export class MapTab {
@@ -328,10 +329,28 @@ export class MapTab {
                           🏪 ${b.provinceName} • ${b.districtName}
                           ${b.isHeadquarters ? `<span class="badge badge-info">Merkez</span>` : ''}
                           ${isActive ? `<span class="badge badge-success">Aktif Yönetilen</span>` : ''}
+                          ${b.competitor ? `<span class="badge badge-danger">⚔️ Rakip: ${b.competitor.name} (%${b.competitor.marketShare})</span>` : b.monopolyBonusEarned ? `<span class="badge badge-success">🏆 Mahalle Tekeli</span>` : ''}
                         </div>
                         <div class="exec-entity-sub">
                           Mahalle İtibarı: ${b.neighborhoodReputation}/100 • Hijyen: %${Math.round(b.hygiene)} • Personel: ${b.staffCount} Kişi • Lojistik: x${b.logisticsMultiplier.toFixed(2)}
                         </div>
+                        ${
+                          b.competitor
+                            ? `
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            <button class="btn btn-outline btn-sm" data-map-damping="${b.id}" ${(b.competitor.dampingDaysLeft || 0) > 0 ? 'disabled' : ''}>
+                              🔥 3g Damping (-%8/gün)
+                            </button>
+                            <button class="btn btn-primary btn-sm" data-map-flyer="${b.id}" ${(b.competitor.flyerDaysLeft || 0) > 0 ? 'disabled' : ''}>
+                              📣 El İlanı (${Math.round(MANAGEMENT_CONFIG.competitorFlyerCostBase * st.finance.inflationIndex).toLocaleString('tr-TR')} ₺)
+                            </button>
+                            <button class="btn btn-danger btn-sm" data-map-poach="${b.id}">
+                              👨‍🍳 Usta Transferi (${Math.round(MANAGEMENT_CONFIG.competitorPoachChefCostBase * st.finance.inflationIndex).toLocaleString('tr-TR')} ₺)
+                            </button>
+                          </div>
+                        `
+                            : ''
+                        }
                       </div>
                     </div>
 
@@ -514,6 +533,37 @@ export class MapTab {
         if (bId) {
           BranchSystem.closeOrSellBranch(st, bId);
           ui.renderMainShell();
+        }
+      });
+    });
+
+    // Harita üzerinden Esnaf Rekabeti aksiyonları
+    container.querySelectorAll('[data-map-damping]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bId = (btn as HTMLElement).getAttribute('data-map-damping');
+        if (bId) {
+          const res = BranchSystem.startCompetitorDamping(st, bId);
+          if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-map-flyer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bId = (btn as HTMLElement).getAttribute('data-map-flyer');
+        if (bId) {
+          const res = BranchSystem.startCompetitorFlyerCampaign(st, bId);
+          if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-map-poach]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bId = (btn as HTMLElement).getAttribute('data-map-poach');
+        if (bId) {
+          const res = BranchSystem.poachCompetitorHeadChef(st, bId);
+          if (!res.ok) ui.showToast('Esnaf Rekabeti', res.msg, 'warning');
         }
       });
     });

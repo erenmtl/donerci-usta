@@ -82,6 +82,15 @@ export class HqTab {
       (f) => f.age >= 18 && !cm.managers.some((m) => m.familyMemberId === f.id)
     );
 
+    // Terfiye uygun Baş Ustalar (Çıraktan Müdürlüğe • %100 Sadakat)
+    const promotableChefs = st.staff.filter(
+      (s) =>
+        s.role === 'usta' &&
+        (s.rank === 'usta' ||
+          s.experienceDays >= MANAGEMENT_CONFIG.staffPromotionToManagerMinExp ||
+          s.skill >= MANAGEMENT_CONFIG.staffPromotionToManagerMinSkill)
+    );
+
     const wh = cm.warehouse;
     const whCost = Math.round(
       (wh.built ? MANAGEMENT_CONFIG.warehouseUpgradeCostBase : MANAGEMENT_CONFIG.warehouseInvestmentCostBase) * inf
@@ -299,6 +308,23 @@ export class HqTab {
             `
                 : ''
             }
+            ${
+              promotableChefs.length > 0
+                ? `
+              <div style="padding:8px 10px;border-radius:8px;background:rgba(56,211,159,0.1);border:1px solid var(--emerald);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <span style="font-size:0.78rem;font-weight:700;">🎖️ Tezgahtan Yetişen Baş Ustanız %100 Sadakatle (%0 Fire) Şube Müdürü Olabilir:</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${promotableChefs
+                    .map(
+                      (ch) =>
+                        `<button class="btn btn-success btn-sm" data-promote-chef-hq="${ch.id}">🎖️ ${ch.name} (Ustalık %${ch.skill}) Müdür Yap</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+                : ''
+            }
             <div style="display:flex;flex-direction:column;gap:8px;max-height:330px;overflow-y:auto;" data-inner-scroll="hq-managers">
               ${
                 cm.managers.length === 0
@@ -320,6 +346,8 @@ export class HqTab {
                                 ${m.level === 'bolge' ? '🗺️ Bölge Müdürü' : '🏪 Şube Müdürü'}
                               </span>
                               ${m.isFamily ? `<span class="badge badge-success">Aileden</span>` : ''}
+                              ${m.homegrown ? `<span class="badge badge-success">🎖️ Çıraklıktan Yetişme (%100 Sadakat)</span>` : ''}
+                              ${!m.isFamily && !m.homegrown && m.loyalty < 80 ? `<span class="badge badge-warning">⚠️ Dış Transfer (Gizli Fire Riski)</span>` : ''}
                             </div>
                             <span style="font-size:0.78rem;font-weight:800;">Maaş: ${salaryNow.toLocaleString('tr-TR')} ₺/ay</span>
                           </div>
@@ -688,6 +716,14 @@ export class HqTab {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).getAttribute('data-appoint-family') || '';
         ManagementSystem.appointFamilyChildAsManager(st, id);
+      });
+    });
+
+    container.querySelectorAll('[data-promote-chef-hq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).getAttribute('data-promote-chef-hq') || '';
+        const unmanagedBranch = st.branches.find((b) => !b.isFranchise && !b.managerId && !b.isHeadquarters);
+        ManagementSystem.promoteStaffToBranchManager(st, id, unmanagedBranch?.id);
       });
     });
 
