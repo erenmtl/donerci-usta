@@ -35,6 +35,7 @@ export class GameEngine {
   private customerSpawnAccumulator = 0;
   private eventsTriggeredTodayCount = 0;
   private nextOrganicEventMinute = 660; // Gün içinde rastgele belirlenen olay saati
+  private lastEventId: string | null = null;
 
   constructor() {
     this.rollNextOrganicEventTime();
@@ -232,8 +233,8 @@ export class GameEngine {
         active: rec.socialTag !== 'turist_gurme',
         price: rec.baseSuggestedPrice,
         portionFactor: 1.0,
-        soldToday: Math.floor(Math.random() * 4) + 1,
-        soldTotal: Math.floor(Math.random() * 25) + 10
+        soldToday: 0,
+        soldTotal: 0
       };
     }
 
@@ -312,7 +313,7 @@ export class GameEngine {
             note: 'Vardiya değişiminde ödeyecekler'
           }
         ],
-        ledgerHistory: this.createSeededLedgerHistory(),
+        ledgerHistory: [],
         hourlyStats: this.createInitialHourlyStats(),
         todayStats: {
           revenue: 0,
@@ -324,7 +325,7 @@ export class GameEngine {
           customersLost: 0,
           tipsEarned: 0,
           onlineOrdersServed: 0,
-          byCustomerType: { ogrenci: 8, isci: 5, aile: 4, turist: 2, esnaf: 4 }
+          byCustomerType: { ogrenci: 0, isci: 0, aile: 0, turist: 0, esnaf: 0 }
         }
       },
       shop: {
@@ -417,7 +418,7 @@ export class GameEngine {
         completedQuestIds: [],
         currentTier: 1,
         maxAllowedBranches: 1,
-        lifetimeCustomersServed: 18
+        lifetimeCustomersServed: 0
       },
       mapView: {
         level: 'city',
@@ -1235,6 +1236,11 @@ export class GameEngine {
       const volatility = cat?.volatility || 0.01;
       const randomSwing = (Math.random() - 0.44) * volatility;
       h.currentUnitValue = Math.max(100, Math.round(h.currentUnitValue * (1 + randomSwing + st.finance.monthlyInflationRate / 30)));
+      if (h.id === 'gram_altin') {
+        st.finance.goldPrice = h.currentUnitValue;
+      } else if (h.id === 'doviz_sepeti') {
+        st.finance.usdPrice = Math.round((h.currentUnitValue / 100) * 10) / 10;
+      }
       if (h.type === 'mevduat' || h.type === 'arac' || h.type === 'sube') {
         const yieldCash = Math.round(h.units * h.currentUnitValue * h.dailyYieldRate);
         dailyInvestIncome += yieldCash;
@@ -1401,6 +1407,16 @@ export class GameEngine {
       });
     }
 
+    if (st.storyLog.length > 80) {
+      st.storyLog = st.storyLog.slice(-80);
+    }
+    if (st.streetFeed.length > 50) {
+      st.streetFeed = st.streetFeed.slice(0, 50);
+    }
+    if (st.eliteFeed && st.eliteFeed.length > 50) {
+      st.eliteFeed = st.eliteFeed.slice(0, 50);
+    }
+
     st.finance.hourlyStats = this.createInitialHourlyStats();
     st.finance.todayStats = {
       revenue: 0,
@@ -1412,7 +1428,7 @@ export class GameEngine {
       customersLost: 0,
       tipsEarned: 0,
       onlineOrdersServed: 0,
-      byCustomerType: { ogrenci: 4, isci: 3, aile: 2, turist: 1, esnaf: 2 }
+      byCustomerType: { ogrenci: 0, isci: 0, aile: 0, turist: 0, esnaf: 0 }
     };
     for (const recId of Object.keys(st.menu)) {
       st.menu[recId].soldToday = 0;
@@ -1490,13 +1506,60 @@ export class GameEngine {
     st.shop.donerMaxKg = Math.max(25, donerMax);
   }
 
-  public buyAndPlaceFurniture(itemId: string, gx = 0, gy = 0): { ok: boolean; msg: string } {
+  public isGridCellFree(gx: number, gy: number, width = 1, height = 1, ignoreInstanceId?: string): boolean {
+    const cols = this.state.shop.gridCols || 6;
+    const rows = this.state.shop.gridRows || 5;
+    if (!Number.isInteger(gx) || !Number.isInteger(gy)) return false;
+    if (gx < 0 || gy < 0 || gx + width > cols || gy + height > rows) return false;
+
+    for (const placed of this.state.shop.placedItems) {
+      if (ignoreInstanceId && placed.instanceId === ignoreInstanceId) continue;
+      const pDef = FURNITURE_CATALOG.find((f) => f.id === placed.itemId);
+      const pw = pDef?.width || 1;
+      const ph = pDef?.height || 1;
+      const overlapX = gx < placed.gx + pw && gx + width > placed.gx;
+      const overlapY = gy < placed.gy + ph && gy + height > placed.gy;
+      if (overlapX && overlapY) return false;
+    }
+    return true;
+  }
+
+  public findFreeGridSlot(itemId: string): { gx: number; gy: number } | null {
+    const def = FURNITURE_CATALOG.find((f) => f.id === itemId);
+    const w = def?.width || 1;
+    const h = def?.height || 1;
+    const cols = this.state.shop.gridCols || 6;
+    const rows = this.state.shop.gridRows || 5;
+    for (let gy = 0; gy <= rows - h; gy++) {
+      for (let gx = 0; gx <= cols - w; gx++) {
+        if (this.isGridCellFree(gx, gy, w, h)) {
+          return { gx, gy };
+        }
+      }
+    }
+    return null;
+  }
+
+  public buyAndPlaceFurniture(itemId: string, gx?: number, gy?: number): { ok: boolean; msg: string } {
     const def = FURNITURE_CATALOG.find((f) => f.id === itemId);
     if (!def) return { ok: false, msg: 'Ekipman bulunamadı.' };
 
     const price = Math.round(def.basePrice * this.state.finance.inflationIndex);
     if (this.state.finance.cash < price) {
-      return { ok: false, msg: `Yetersiz nakit! (${price.toLocaleString('tr-TR')} TL gerekli)` };
+      return { ok: false, msg: `Yetersiz nakit! (${price.toLocaleString('tr-TR')} ₺ gerekli)` };
+    }
+
+    let targetGx = gx;
+    let targetGy = gy;
+    if (targetGx === undefined || targetGy === undefined) {
+      const slot = this.findFreeGridSlot(itemId);
+      if (!slot) {
+        return { ok: false, msg: 'Salonda bu ekipman için boş alan kalmadı! Önce salonu genişletin veya eski bir ekipmanı satın.' };
+      }
+      targetGx = slot.gx;
+      targetGy = slot.gy;
+    } else if (!this.isGridCellFree(targetGx, targetGy, def.width || 1, def.height || 1)) {
+      return { ok: false, msg: 'Seçilen konum salon sınırları dışında veya başka bir ekipmanla çakışıyor!' };
     }
 
     this.state.finance.cash -= price;
@@ -1504,8 +1567,8 @@ export class GameEngine {
     this.state.shop.placedItems.push({
       instanceId: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       itemId: def.id,
-      gx,
-      gy,
+      gx: targetGx,
+      gy: targetGy,
       condition: 100
     });
 
@@ -1517,7 +1580,23 @@ export class GameEngine {
     this.checkAchievements();
     SaveManager.saveAuto(this.state);
     bus.emit('state:updated', this.state);
-    return { ok: true, msg: `${def.name} satın alındı ve dükkana kuruldu!` };
+    return { ok: true, msg: `${def.name} (${targetGx + 1},${targetGy + 1}) konumuna kuruldu!` };
+  }
+
+  public movePlacedFurniture(instanceId: string, newGx: number, newGy: number): { ok: boolean; msg: string } {
+    const item = this.state.shop.placedItems.find((p) => p.instanceId === instanceId);
+    if (!item) return { ok: false, msg: 'Ekipman bulunamadı.' };
+    const def = FURNITURE_CATALOG.find((f) => f.id === item.itemId);
+    const w = def?.width || 1;
+    const h = def?.height || 1;
+    if (!this.isGridCellFree(newGx, newGy, w, h, instanceId)) {
+      return { ok: false, msg: 'Hedef hücre dolu veya salon sınırları dışında!' };
+    }
+    item.gx = newGx;
+    item.gy = newGy;
+    SaveManager.saveAuto(this.state);
+    bus.emit('state:updated', this.state);
+    return { ok: true, msg: `${def?.name || 'Ekipman'} (${newGx + 1},${newGy + 1}) konumuna taşındı.` };
   }
 
   public sellPlacedFurniture(instanceId: string): void {
@@ -1530,7 +1609,7 @@ export class GameEngine {
     this.state.finance.cash += refund;
     this.recalculateShopStats();
     SaveManager.saveAuto(this.state);
-    bus.emit('toast:show', { title: 'Ekipman İkinci El Satıldı', text: `${refund.toLocaleString('tr-TR')} TL kasaya eklendi.`, type: 'info' });
+    bus.emit('toast:show', { title: 'Ekipman İkinci El Satıldı', text: `${refund.toLocaleString('tr-TR')} ₺ kasaya eklendi.`, type: 'info' });
     bus.emit('state:updated', this.state);
   }
 
@@ -1542,7 +1621,7 @@ export class GameEngine {
     const totalCost = Math.round(unitCost * def.packSize);
 
     if (this.state.finance.cash < totalCost) {
-      return { ok: false, msg: `Yetersiz bakiye! (${totalCost.toLocaleString('tr-TR')} TL gerekli)` };
+      return { ok: false, msg: `Yetersiz bakiye! (${totalCost.toLocaleString('tr-TR')} ₺ gerekli)` };
     }
 
     this.state.finance.cash -= totalCost;
@@ -1568,7 +1647,7 @@ export class GameEngine {
   public hireStaff(candidate: Omit<StaffMember, 'id' | 'experienceDays'>): { ok: boolean; msg: string } {
     const hiringFee = Math.round(candidate.baseSalary * this.state.finance.inflationIndex * 0.25);
     if (this.state.finance.cash < hiringFee) {
-      return { ok: false, msg: `İşe giriş sigorta/peşinat ödemesi için ${hiringFee.toLocaleString('tr-TR')} TL gerekli.` };
+      return { ok: false, msg: `İşe giriş sigorta/peşinat ödemesi için ${hiringFee.toLocaleString('tr-TR')} ₺ gerekli.` };
     }
     this.state.finance.cash -= hiringFee;
     this.state.finance.todayStats.operatingCost += hiringFee;
@@ -1591,7 +1670,7 @@ export class GameEngine {
     if (!member) return;
     const cost = Math.round(2500 * this.state.finance.inflationIndex);
     if (this.state.finance.cash < cost) {
-      bus.emit('toast:show', { title: 'Yetersiz Nakit', text: `Eğitim için ${cost.toLocaleString('tr-TR')} TL gerekli.`, type: 'warning' });
+      bus.emit('toast:show', { title: 'Yetersiz Nakit', text: `Eğitim için ${cost.toLocaleString('tr-TR')} ₺ gerekli.`, type: 'warning' });
       return;
     }
     this.state.finance.cash -= cost;
@@ -1635,7 +1714,11 @@ export class GameEngine {
       if (hygEvents.length > 0) pool = hygEvents;
     }
 
-    const ev = pool[Math.floor(Math.random() * pool.length)];
+    // Aynı olayın art arda tekrar etmesini önle
+    const filteredPool = pool.length > 1 && this.lastEventId ? pool.filter((e) => e.id !== this.lastEventId) : pool;
+    const finalPool = filteredPool.length > 0 ? filteredPool : pool;
+    const ev = finalPool[Math.floor(Math.random() * finalPool.length)];
+    this.lastEventId = ev.id;
     this.state.time.speed = 0;
     bus.emit('event:triggered', ev);
     bus.emit('state:updated', this.state);
@@ -1742,6 +1825,14 @@ export class GameEngine {
         partnerVal += Math.round(npc.partnerBaseValuation * this.state.finance.inflationIndex * (st.partnerShare / 100));
       }
     }
+    if (this.state.eliteNpcs) {
+      for (const enpc of ELITE_NPCS) {
+        const est = this.state.eliteNpcs[enpc.id];
+        if (est && est.partnerShare > 0) {
+          partnerVal += Math.round(enpc.partnerBaseValuation * this.state.finance.inflationIndex * (est.partnerShare / 100));
+        }
+      }
+    }
     return Math.round(this.state.finance.cash + holdingsVal + partnerVal - this.state.finance.bankDebt);
   }
 
@@ -1757,30 +1848,38 @@ export class GameEngine {
       st.storyLog.push({
         day: st.time.day,
         title: `Başarım Kazanıldı: ${def.title} ${def.icon}`,
-        text: `${def.description} (+${reward.toLocaleString('tr-TR')} TL Ödül)`
+        text: `${def.description} (+${reward.toLocaleString('tr-TR')} ₺ Ödül)`
       });
       bus.emit('toast:show', {
         title: `🏆 Başarım: ${def.title}`,
-        text: `${def.description} (+${reward.toLocaleString('tr-TR')} TL)`,
+        text: `${def.description} (+${reward.toLocaleString('tr-TR')} ₺)`,
         type: 'success'
       });
     };
 
     if (st.finance.todayStats.revenue >= 5000) unlock('ilk_bin_tl');
 
-    const totalSold = Object.values(st.menu).reduce((s, m) => s + m.soldTotal, 0);
-    if (totalSold >= 100) unlock('yuz_musteri');
+    if ((st.quests?.lifetimeCustomersServed || 0) >= 100) unlock('yuz_musteri');
 
     const goodFriends = Object.values(st.npcs).filter((n) => n.relation >= 75).length;
     if (goodFriends >= 3) unlock('mahallenin_sevileni');
 
     if (st.shop.decorScore >= 50) unlock('dekor_ustasi');
 
-    const hasPartner = Object.values(st.npcs).some((n) => n.partnerShare > 0) || st.finance.holdings.length > 0;
+    const hasPartner =
+      Object.values(st.npcs).some((n) => n.partnerShare > 0) ||
+      Object.values(st.eliteNpcs || {}).some((n) => n.partnerShare > 0) ||
+      st.finance.holdings.length > 0;
     if (hasPartner) unlock('ortak_patron');
 
-    if (st.family.members.some((m) => m.worksInShop) || st.player.successorId) unlock('ikinci_kusak');
+    if (
+      st.family.members.some((m) => m.relation === 'Çocuk' && m.age >= 18 && m.worksInShop) ||
+      Boolean(st.player.successorId)
+    ) {
+      unlock('ikinci_kusak');
+    }
 
-    if (this.getNetWorth() >= 500000 && st.shop.hasSecondFloor) unlock('doner_imparatoru');
+    const anySecondFloor = st.shop.hasSecondFloor || (st.branches || []).some((b) => b.snapshot?.shop?.hasSecondFloor);
+    if (this.getNetWorth() >= 500000 && anySecondFloor) unlock('doner_imparatoru');
   }
 }

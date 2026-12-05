@@ -21,6 +21,7 @@ import {
 } from '../../data/management.ts';
 import { TURKEY_PROVINCES, type TurkeyRegion } from '../../data/turkey_map.ts';
 import { I18n } from '../../core/i18n.ts';
+import { escapeHtml } from '../../core/sanitize.ts';
 
 export class HqTab {
   private static branchSortKey = 'profit';
@@ -77,9 +78,9 @@ export class HqTab {
       return this.branchSortAsc ? va - vb : vb - va;
     });
 
-    // 18+ aile çocukları (Yönetici yapılabilir)
+    // 18+ aile çocukları (Yönetici yapılabilir — sadece relation === 'Çocuk')
     const eligibleChildren = st.family.members.filter(
-      (f) => f.age >= 18 && !cm.managers.some((m) => m.familyMemberId === f.id)
+      (f) => f.relation === 'Çocuk' && f.age >= 18 && !cm.managers.some((m) => m.familyMemberId === f.id)
     );
 
     // Terfiye uygun Baş Ustalar (Çıraktan Müdürlüğe • %100 Sadakat)
@@ -209,8 +210,8 @@ export class HqTab {
                         (a) => `
                   <div style="padding:8px 10px;border-radius:8px;background:rgba(240,93,94,0.08);border-left:3px solid ${a.severity === 'danger' ? 'var(--danger)' : 'var(--warning)'};display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <div>
-                      <div style="font-weight:800;font-size:0.8rem;">${a.branchName}</div>
-                      <div style="font-size:0.75rem;color:var(--text-secondary);">${a.reason}</div>
+                      <div style="font-weight:800;font-size:0.8rem;">${escapeHtml(a.branchName)}</div>
+                      <div style="font-size:0.75rem;color:var(--text-secondary);">${escapeHtml(a.reason)}</div>
                     </div>
                     <button class="btn btn-outline btn-sm" data-hq-audit="${a.branchId}">🔍 Teftiş / Müdahale</button>
                   </div>
@@ -300,7 +301,7 @@ export class HqTab {
                   ${eligibleChildren
                     .map(
                       (ch) =>
-                        `<button class="btn btn-primary btn-sm" data-appoint-family="${ch.id}">👑 ${ch.name} (${ch.age}) Müdür Yap</button>`
+                        `<button class="btn btn-primary btn-sm" data-appoint-family="${ch.id}">👑 ${escapeHtml(ch.name)} (${ch.age}) Müdür Yap</button>`
                     )
                     .join('')}
                 </div>
@@ -341,7 +342,7 @@ export class HqTab {
                         <div style="padding:10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border-color);display:flex;flex-direction:column;gap:6px;">
                           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                             <div>
-                              <strong style="font-size:0.88rem;color:var(--accent-secondary);">${m.name}</strong>
+                              <strong style="font-size:0.88rem;color:var(--accent-secondary);">${escapeHtml(m.name)}</strong>
                               <span class="badge ${m.level === 'bolge' ? 'badge-warning' : 'badge-info'}" style="margin-left:6px;">
                                 ${m.level === 'bolge' ? '🗺️ Bölge Müdürü' : '🏪 Şube Müdürü'}
                               </span>

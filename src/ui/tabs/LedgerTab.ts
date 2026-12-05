@@ -7,6 +7,7 @@ import type { BranchState, DailyLedgerEntry } from '../../types/index.ts';
 import { ChartRenderer } from '../../render/ChartRenderer.ts';
 import { ACHIEVEMENTS } from '../../data/achievements.ts';
 import { I18n } from '../../core/i18n.ts';
+import { escapeHtml } from '../../core/sanitize.ts';
 
 export class LedgerTab {
   public static selectedBranchScope: string = 'all';
@@ -86,7 +87,7 @@ export class LedgerTab {
             <div>
               <span class="card-kicker">📊 ŞUBE BAZLI VERİ & PERFORMANS FİLTRESİ</span>
               <div class="card-title">
-                ${pickedBranch ? `🏪 ${pickedBranch.name} — Özel Şube İstatistikleri` : `🌐 Tüm Zincir (${branches.length} Lokasyon) — Konsolide İstatistikler`}
+                ${pickedBranch ? `🏪 ${escapeHtml(pickedBranch.name)} — Özel Şube İstatistikleri` : `🌐 Tüm Zincir (${branches.length} Lokasyon) — Konsolide İstatistikler`}
               </div>
             </div>
             <select id="sel-ledger-branch-scope" class="form-select" style="width:auto;min-width:220px;padding:6px 10px;font-size:0.84rem;">

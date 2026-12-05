@@ -47,7 +47,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: '35 yıldır aynı tezgâhta satır sallıyor. Trakya ve Balıkesir besicilerini bizzat tanır.',
     canPartner: true,
     partnerBaseValuation: 160000,
-    dailyDividendBase: 2200,
+    dailyDividendBase: 1250,
     dealOffer: {
       minRelation: 70,
       title: 'Toptan Yaprak & Tavuk Eti İndirimi (%18)',
@@ -92,7 +92,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: 'Eşiyle kurduğu taş fırını yıllardır tek başına çekip çeviriyor. Tombik pidesi ve lavaşı meşhurdur.',
     canPartner: true,
     partnerBaseValuation: 130000,
-    dailyDividendBase: 1750,
+    dailyDividendBase: 980,
     dealOffer: {
       minRelation: 65,
       title: 'Sıcak Lavaş & Tombik Ekmek Anlaşması (%20 İndirim)',
@@ -131,7 +131,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: 'Emekli olduktan sonra çay ocağını açtı. Bütün esnafa askısıyla çay dağıtır.',
     canPartner: true,
     partnerBaseValuation: 75000,
-    dailyDividendBase: 1100,
+    dailyDividendBase: 620,
     dealOffer: {
       minRelation: 60,
       title: 'Mahalle İstihbaratı & Müşteri Yönlendirme',
@@ -177,7 +177,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: 'Babası da hallerde komisyoncuydu. Salkım domatesin ve kızartmalık Afyon patatesinin ustasıdır.',
     canPartner: true,
     partnerBaseValuation: 95000,
-    dailyDividendBase: 1350,
+    dailyDividendBase: 760,
     dealOffer: {
       minRelation: 65,
       title: 'Hal Fiyatına Sebze & Patates (%20 İndirim)',
@@ -255,7 +255,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: 'Üniversiteden mezun olunca mahallede modern bir kahveci açtı.',
     canPartner: true,
     partnerBaseValuation: 145000,
-    dailyDividendBase: 1950,
+    dailyDividendBase: 1100,
     dealOffer: {
       minRelation: 65,
       title: 'Sosyal Medya & Influencer Tanıtımı',
@@ -294,7 +294,7 @@ export const STREET_NPCS: NPCDef[] = [
     backstory: 'Sokağın diğer ucunda kampanyalı döner satıyor. İlişkin çok düşerse fiyat savaşı başlatır.',
     canPartner: true,
     partnerBaseValuation: 210000,
-    dailyDividendBase: 2800,
+    dailyDividendBase: 1550,
     dealOffer: {
       minRelation: 75,
       title: 'Esnaf Centilmenlik Anlaşması (Fiyat Savaşı Biter)',

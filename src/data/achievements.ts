@@ -15,7 +15,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: 'ilk_bin_tl',
     title: 'İlk Siftah & Bereket',
     icon: '🧿',
-    description: 'Bir günde 5.000 TL üzerinde ciro yap.',
+    description: 'Bir günde 5.000 ₺ üzerinde ciro yap.',
     rewardCash: 1500
   },
   {
@@ -57,7 +57,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: 'doner_imparatoru',
     title: 'Döner İmparatoru',
     icon: '👑',
-    description: 'Net servetini (Nakit + Yatırımlar) 500.000 TL üzerine çıkar ve 2. katı aç.',
+    description: 'Net servetini (Nakit + Yatırımlar) 500.000 ₺ üzerine çıkar ve 2. katı aç.',
     rewardCash: 25000
   }
 ];
@@ -69,7 +69,7 @@ export const INVESTMENT_CATALOG = [
     name: 'Kapalıçarşı Gram Altın',
     icon: '🪙',
     baseUnitValue: 3000,
-    dailyYieldRate: 0.003,
+    dailyYieldRate: 0.002,
     volatility: 0.018,
     description: 'Enflasyona karşı en güvenli geleneksel esnaf limanı. Enflasyon arttıkça değeri yükselir.'
   },
@@ -79,7 +79,7 @@ export const INVESTMENT_CATALOG = [
     name: 'Dolar / Euro Döviz Sepeti (100$ Paket)',
     icon: '💵',
     baseUnitValue: 3500,
-    dailyYieldRate: 0.0025,
+    dailyYieldRate: 0.0018,
     volatility: 0.015,
     description: 'Kur artışlarına karşı nakit koruma aracı.'
   },
@@ -89,7 +89,7 @@ export const INVESTMENT_CATALOG = [
     name: 'Banka Günlük Vadeli Esnaf Mevduatı',
     icon: '🏦',
     baseUnitValue: 10000,
-    dailyYieldRate: 0.0045,
+    dailyYieldRate: 0.0032,
     volatility: 0.0,
     description: 'Sıfır riskle her gün düzenli faiz getirisi kasana eklenir.'
   },
@@ -99,7 +99,7 @@ export const INVESTMENT_CATALOG = [
     name: 'Paket Servis Motosikleti (50cc)',
     icon: '🛵',
     baseUnitValue: 48000,
-    dailyYieldRate: 0.008,
+    dailyYieldRate: 0.0042,
     volatility: 0.004,
     description: 'Online ve telefonlu paket sipariş kapasitesini artırır, günlük ekstra kurye geliri sağlar.'
   },
@@ -109,9 +109,9 @@ export const INVESTMENT_CATALOG = [
     name: 'Soğutuculu Tedarik & Catering Minibüsü',
     icon: '🚐',
     baseUnitValue: 185000,
-    dailyYieldRate: 0.009,
+    dailyYieldRate: 0.0048,
     volatility: 0.005,
-    description: 'Düğün, mevlit ve fabrika toplu döner siparişlerinden her gün yüksek kira/catering geliri getirir.'
+    description: 'Düğün, mevlit ve fabrika toplu döner siparişlerinden her gün düzenli catering geliri getirir.'
   }
 ];
 
@@ -122,7 +122,7 @@ export const LOAN_PACKAGES = [
     principal: 30000,
     totalRepayment: 36000,
     days: 30,
-    description: '30 gün vadeli, düşük faizli esnaf destek kredisi (Günlük 1.200 TL taksit).'
+    description: '30 gün vadeli, düşük faizli esnaf destek kredisi (Günlük 1.200 ₺ taksit).'
   },
   {
     id: 'buyume_yatirim_kredisi',
@@ -130,7 +130,7 @@ export const LOAN_PACKAGES = [
     principal: 80000,
     totalRepayment: 100000,
     days: 40,
-    description: '40 gün vadeli yatırım kredisi (Günlük 2.500 TL taksit).'
+    description: '40 gün vadeli yatırım kredisi (Günlük 2.500 ₺ taksit).'
   },
   {
     id: 'imparatorluk_kredisi',
@@ -138,6 +138,6 @@ export const LOAN_PACKAGES = [
     principal: 200000,
     totalRepayment: 256000,
     days: 40,
-    description: 'Büyük ortaklıklar ve 2. kat yatırımı için yüksek limitli ticari kredi (Günlük 6.400 TL taksit).'
+    description: 'Büyük ortaklıklar ve 2. kat yatırımı için yüksek limitli ticari kredi (Günlük 6.400 ₺ taksit).'
   }
 ];

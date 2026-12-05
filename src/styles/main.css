@@ -104,6 +104,38 @@ html, body {
   height: 100dvh;
   overflow: hidden;
   background: radial-gradient(circle at 18% 10%, rgba(28, 56, 82, 0.42), transparent 55%), var(--bg-primary);
+  transition: background 0.6s ease;
+}
+
+/* GÜN DÖNGÜSÜ ATMOSFERİ (Sabah / Öğle / Akşam / Kapanış) */
+[data-phase="sabah_hazirlik"] #app {
+  background: radial-gradient(circle at 15% 8%, rgba(245, 199, 107, 0.16), transparent 52%),
+              radial-gradient(circle at 85% 12%, rgba(99, 179, 237, 0.14), transparent 50%),
+              var(--bg-primary);
+}
+
+[data-phase="ogle_yogunlugu"] #app {
+  background: radial-gradient(circle at 50% 0%, rgba(56, 211, 159, 0.12), transparent 55%),
+              radial-gradient(circle at 18% 10%, rgba(245, 199, 107, 0.14), transparent 52%),
+              var(--bg-primary);
+}
+
+[data-phase="aksam_servisi"] #app {
+  background: radial-gradient(circle at 22% 8%, rgba(235, 130, 66, 0.2), transparent 56%),
+              radial-gradient(circle at 80% 15%, rgba(183, 148, 244, 0.12), transparent 52%),
+              var(--bg-primary);
+}
+
+[data-phase="kapanis"] #app {
+  background: radial-gradient(circle at 20% 10%, rgba(30, 50, 92, 0.36), transparent 60%), var(--bg-primary);
+}
+
+[data-phase="aksam_servisi"] .top-bar {
+  border-bottom-color: rgba(245, 166, 75, 0.45);
+}
+
+[data-phase="kapanis"] .top-bar {
+  border-bottom-color: rgba(99, 179, 237, 0.35);
 }
 
 /* EXECUTIVE TOP BAR */
@@ -425,10 +457,10 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  /* Üst Bar: Mobilde Kompakt ve Yatay Kaydırılabilir İstatistik Şeridi */
+  /* Üst Bar: Mobilde Kompakt, Taşmasız ve Yatay Kaydırılabilir İstatistik Şeridi */
   .top-bar {
-    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px 10px;
-    gap: 6px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 8px;
+    gap: 5px;
   }
 
   .brand-live-tag,
@@ -437,28 +469,57 @@ html, body {
     display: none;
   }
 
+  .brand-cluster {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: space-between;
+  }
+
   .brand-logo {
-    font-size: 1rem;
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .time-cluster {
-    margin-left: auto;
+    order: 2;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
     gap: 4px;
     flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .time-cluster::-webkit-scrollbar {
+    display: none;
   }
 
   .clock-box {
     padding: 4px 8px;
+    flex-shrink: 0;
   }
 
   .clock-time {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .speed-controls {
+    flex-shrink: 0;
+    padding: 2px;
+    gap: 2px;
   }
 
   .speed-btn {
-    padding: 5px 8px;
-    font-size: 0.76rem;
-    min-height: 30px;
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    min-height: 28px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   /* İstatistik Hapları: Mobilde tek satırda parmakla kaydırılabilir kompakt bar */

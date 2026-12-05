@@ -245,9 +245,13 @@ export class MenuTab {
     container.querySelectorAll('[data-price-input]').forEach((inp) => {
       inp.addEventListener('change', (e) => {
         const id = (inp as HTMLElement).getAttribute('data-price-input');
-        const val = Math.max(5, Math.round(Number((e.target as HTMLInputElement).value) || 50));
+        const rawText = (e.target as HTMLInputElement).value.trim();
+        const parsed = Number(rawText);
+        const val = rawText === '' || !Number.isFinite(parsed) ? 50 : Math.min(5000, Math.max(5, Math.round(parsed)));
+        (e.target as HTMLInputElement).value = String(val);
         if (id && st.menu[id]) {
           st.menu[id].price = val;
+          SaveManager.saveAuto(st);
           bus.emit('state:updated', st);
         }
       });

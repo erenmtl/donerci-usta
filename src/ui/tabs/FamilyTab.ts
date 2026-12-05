@@ -133,7 +133,7 @@ export class FamilyTab {
     container.querySelector('#btn-family-dinner')?.addEventListener('click', () => {
       const cost = Math.round(2200 * inf);
       if (st.finance.cash < cost) {
-        ui.showToast('Yetersiz Bakiye', `${cost} TL gerekli.`, 'warning');
+        ui.showToast('Yetersiz Bakiye', `${cost.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
         return;
       }
       st.finance.cash -= cost;
@@ -198,17 +198,34 @@ export class FamilyTab {
     container.querySelectorAll('[data-fam-succeed]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).getAttribute('data-fam-succeed');
-        const m = st.family.members.find((x) => x.id === id);
-        if (!m) return;
+        const idx = st.family.members.findIndex((x) => x.id === id);
+        if (idx === -1) return;
+        const m = st.family.members[idx];
+        const prevOwnerName = st.player.name;
+
         st.player.successorId = m.id;
         st.player.name = `${m.name} Usta (2. Kuşak)`;
         st.player.age = m.age;
+
+        // Devralan çocuğu artık çocuk listesinden ve varsa çift personel kaydından çıkar
+        st.family.members.splice(idx, 1);
+        const dupStaffIdx = st.staff.findIndex((s) => s.id === 'fam_staff_' + m.id || (s.isFamily && s.name === m.name));
+        if (dupStaffIdx !== -1) {
+          st.staff.splice(dupStaffIdx, 1);
+        }
+        st.family.avgHappiness =
+          st.family.members.length > 0
+            ? Math.round(st.family.members.reduce((s, fm) => s + fm.happiness, 0) / st.family.members.length)
+            : 90;
+
         st.storyLog.push({
           day: st.time.day,
           title: `Nesiller Arası Devir: ${m.name} Usta Önlüğü Devraldı!`,
-          text: `Yılların emeği boşa gitmedi; döner bıçağı artık ikinci kuşağın elinde!`
+          text: `${prevOwnerName} önlüğü devretti; döner bıçağı artık ikinci kuşağın elinde!`
         });
+        ui.engine.recalculateShopStats();
         ui.engine.checkAchievements();
+        SaveManager.saveAuto(st);
         ui.showToast('2. Kuşak Ustabaşı! 👑', `${m.name} dükkanın yönetimini devraldı!`, 'success');
         bus.emit('state:updated', st);
       });

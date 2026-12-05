@@ -24,6 +24,8 @@ import { BranchSystem } from '../core/BranchSystem.ts';
 import { ManagementSystem } from '../core/ManagementSystem.ts';
 import { MapRenderer } from '../render/MapRenderer.ts';
 import { I18n } from '../core/i18n.ts';
+import { escapeHtml } from '../core/sanitize.ts';
+import { QUEST_CATALOG } from '../data/quests.ts';
 import { HqTab } from './tabs/HqTab.ts';
 import { QuestsTab } from './tabs/QuestsTab.ts';
 import { LedgerTab } from './tabs/LedgerTab.ts';
@@ -130,6 +132,7 @@ export class UIManager {
   public renderMainShell(): void {
     const st = this.engine.state;
     document.documentElement.setAttribute('data-theme', st.theme);
+    document.documentElement.setAttribute('data-phase', st.time.phase);
     const repHud = ReputationSystem.getHudReputationInfo(st, this.activeTab);
 
     this.root.innerHTML = `
@@ -137,7 +140,7 @@ export class UIManager {
         <div class="brand-cluster">
           <div>
             <span class="brand-live-tag">CANLI • TÜRKİYE BAYİLEŞME & ESNAF SİMÜLASYONU</span>
-            <div class="brand-logo" id="top-shop-title">🌯 ${st.shop.name}</div>
+            <div class="brand-logo" id="top-shop-title">🌯 ${escapeHtml(st.shop.name)}</div>
           </div>
           ${
             (st.branches?.length || 1) > 1
@@ -146,12 +149,12 @@ export class UIManager {
               ${st.branches
                 .map(
                   (b) =>
-                    `<option value="${b.id}" ${b.id === st.activeBranchId ? 'selected' : ''}>🏪 ${b.provinceName} • ${b.districtName} (${b.neighborhoodReputation}★)</option>`
+                    `<option value="${escapeHtml(b.id)}" ${b.id === st.activeBranchId ? 'selected' : ''}>🏪 ${escapeHtml(b.provinceName)} • ${escapeHtml(b.districtName)} (${b.neighborhoodReputation}★)</option>`
                 )
                 .join('')}
             </select>
           `
-              : `<span class="brand-sub" id="top-player-tag">${st.player.name} (${st.player.age}) • ${st.player.city}</span>`
+              : `<span class="brand-sub" id="top-player-tag">${escapeHtml(st.player.name)} (${st.player.age}) • ${escapeHtml(st.player.city)}</span>`
           }
         </div>
 
@@ -307,9 +310,8 @@ export class UIManager {
   private renderNavButtons(): string {
     const st = this.engine.state;
     const lowStockCount = Object.values(st.inventory).filter((i) => i.amount < 30).length;
-    const activeTierQuests = QuestSystem.getAllQuestStatuses(st, this.engine.getNetWorth()).filter(
-      (q) => !q.locked && !q.completed
-    ).length;
+    const completedQuestsCount = st.quests?.completedQuestIds?.length || 0;
+    const totalQuestsCount = QUEST_CATALOG.length;
     const hqAlertCount =
       (st.chainManagement?.pendingDecisions?.length || 0) +
       ManagementSystem.getTroubledBranchAlerts(st).length;
@@ -323,7 +325,12 @@ export class UIManager {
         badge: hqAlertCount > 0 ? `${hqAlertCount} !` : st.chainManagement?.tier?.toUpperCase() || 'USTA'
       },
       { id: 'harita', icon: '🗺️', label: 'Harita & Şubeler', badge: `${st.branches?.length || 1} Şube` },
-      { id: 'gorevler', icon: '🎯', label: 'Görevler & Yetki', badge: activeTierQuests > 0 ? activeTierQuests : '✓' },
+      {
+        id: 'gorevler',
+        icon: '🎯',
+        label: 'Görevler & Yetki',
+        badge: completedQuestsCount >= totalQuestsCount ? '✓' : `${completedQuestsCount}/${totalQuestsCount}`
+      },
       {
         id: 'sokak',
         icon: (st.branches?.length || 1) >= 3 ? '🏛️' : '🤝',
@@ -426,6 +433,9 @@ export class UIManager {
     // Arka plan sekmesindeyken gereksiz DOM manipülasyonunu atla (Mobil pil tasarrufu)
     if (document.hidden) return;
     const st = this.engine.state;
+    if (document.documentElement.getAttribute('data-phase') !== st.time.phase) {
+      document.documentElement.setAttribute('data-phase', st.time.phase);
+    }
     const setTxt = (id: string, val: string) => {
       const el = this.root.querySelector(id);
       if (el) el.textContent = I18n.translateString(val);
@@ -748,8 +758,8 @@ export class UIManager {
     toast.className = 'toast-card';
     toast.style.borderLeftColor = colors[type] || '#f5c76b';
     toast.innerHTML = `
-      <div style="font-weight:800;font-size:0.86rem;margin-bottom:2px;">${I18n.translateString(title)}</div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);">${I18n.translateString(text)}</div>
+      <div style="font-weight:800;font-size:0.86rem;margin-bottom:2px;">${escapeHtml(I18n.translateString(title))}</div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(I18n.translateString(text))}</div>
     `;
     toast.addEventListener('click', () => toast.remove());
     container.appendChild(toast);

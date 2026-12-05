@@ -605,6 +605,8 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     expect((st.branches[1].ledgerHistory || []).length).toBeGreaterThan(0);
 
     // 4. 3+ şubede Üst Sınıf Konsey protokolü (elite_et_kombina) et maliyetini düşürmeli
+    st.reputation.countryReputation = 90;
+    st.reputation.cityReputations[hq.provinceId] = 90;
     expect(BranchSystem.openNewBranch(st, hq.provinceId, dists[1].id).ok).toBe(true);
     expect(st.branches.length).toBe(3);
     const meatBeforeElite = engine.getIngredientUnitCost('yaprak_et');

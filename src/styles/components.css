@@ -399,11 +399,12 @@
   gap: 14px;
 }
 
-/* NOTIFICATION TOASTS */
+/* NOTIFICATION TOASTS (Üst sağda: alt aksiyon butonlarını asla örtmez) */
 .toast-container {
   position: fixed;
-  bottom: 18px;
+  top: 68px;
   right: 18px;
+  bottom: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -679,9 +680,10 @@ svg .chart-point-dot:hover {
   }
 
   .toast-container {
-    bottom: 72px; /* Alt mobil navigasyon barının üstünde durur */
-    right: 12px;
-    left: 12px;
+    top: 64px;
+    bottom: auto;
+    right: 10px;
+    left: 10px;
     max-width: none;
   }
 
@@ -763,7 +765,8 @@ svg .chart-point-dot:hover {
   }
 
   .toast-container {
-    bottom: 10px !important;
+    top: 48px !important;
+    bottom: auto !important;
     right: 12px !important;
     left: auto !important;
     max-width: 300px !important;

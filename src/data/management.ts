@@ -104,7 +104,7 @@ export const MANAGEMENT_CONFIG: ManagementConfigDef = {
   saveVersion: 2,
   baseChefMonthlySalary: 25000,
   hqOpeningCostBase: 35000,
-  hqInitialCumulativeProfitBase: 12500,
+  hqInitialCumulativeProfitBase: 0,
   starterBranchGridCols: 6,
   starterBranchGridRows: 5,
   starterBranchDecorScore: 12,

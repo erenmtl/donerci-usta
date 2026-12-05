@@ -6,6 +6,7 @@ import type { GameEngine } from '../../core/GameEngine.ts';
 import { SaveManager } from '../../core/SaveManager.ts';
 import { SetupModal } from '../SetupModal.ts';
 import { I18n } from '../../core/i18n.ts';
+import { escapeHtml } from '../../core/sanitize.ts';
 
 export class SettingsTab {
   public static render(
@@ -40,9 +41,9 @@ export class SettingsTab {
               ${
                 s.exists
                   ? `<div style="font-size:0.82rem;color:var(--text-secondary);">
-                      <strong>${s.shopName}</strong> (${s.playerName})<br/>
+                      <strong>${escapeHtml(s.shopName)}</strong> (${escapeHtml(s.playerName)})<br/>
                       Yıl ${s.year} • Gün ${s.day} • Kasa: ${Math.round(s.cash || 0).toLocaleString('tr-TR')} ₺<br/>
-                      <span style="font-size:0.74rem;color:var(--text-muted);">Kayıt: ${s.savedAt}</span>
+                      <span style="font-size:0.74rem;color:var(--text-muted);">Kayıt: ${escapeHtml(s.savedAt)}</span>
                     </div>`
                   : `<div style="font-size:0.82rem;color:var(--text-muted);">Bu slota henüz kayıt yapılmadı.</div>`
               }

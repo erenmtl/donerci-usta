@@ -9,6 +9,7 @@ import type { GameState } from '../types/index.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { QUEST_CATALOG } from '../data/quests.ts';
 import { I18n } from '../core/i18n.ts';
+import { escapeHtml } from '../core/sanitize.ts';
 
 export interface LifeSummaryStats {
   careerTitle: string;
@@ -273,9 +274,9 @@ export class LifeSummaryModal {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
             <div>
               <span class="badge badge-warning" style="margin-bottom:6px;">📜 PAYLAŞILABİLİR KARİYER & HAYAT ÖZETİ</span>
-              <h2 style="font-size:1.38rem;font-weight:900;color:var(--accent-secondary);">🌯 ${s.shopName}</h2>
+              <h2 style="font-size:1.38rem;font-weight:900;color:var(--accent-secondary);">🌯 ${escapeHtml(s.shopName)}</h2>
               <div style="font-size:0.86rem;color:var(--text-secondary);font-weight:700;">
-                ${s.playerName} (${s.playerAge} Yaş) • ${s.city} • <strong>${s.careerTitle}</strong>
+                ${escapeHtml(s.playerName)} (${s.playerAge} Yaş) • ${escapeHtml(s.city)} • <strong>${escapeHtml(s.careerTitle)}</strong>
               </div>
             </div>
             <button class="btn btn-sm" id="btn-close-life-summary">✖ Kapat</button>

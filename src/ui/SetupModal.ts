@@ -8,6 +8,7 @@ import { NEIGHBORHOOD_TYPES, STARTING_SCENARIOS, FAMILY_TEMPLATES } from '../dat
 import { TURKEY_PROVINCES } from '../data/turkey_map.ts';
 import { SaveManager } from '../core/SaveManager.ts';
 import { I18n } from '../core/i18n.ts';
+import { escapeHtml } from '../core/sanitize.ts';
 
 const RANDOM_MALE_NAMES = [
   'Ahmet Usta', 'Mehmet Usta', 'Mustafa Usta', 'Kemal Usta', 'Hasan Usta',
@@ -100,7 +101,7 @@ export class SetupModal {
                   .map(
                     (s) => `
                   <button class="btn btn-primary btn-sm" data-load-slot="${s.slotId}">
-                    📂 ${s.label}: ${s.shopName} (Gün ${s.day} - ${Math.round(s.cash || 0).toLocaleString('tr-TR')} ₺)
+                    📂 ${escapeHtml(s.label)}: ${escapeHtml(s.shopName)} (Gün ${s.day} - ${Math.round(s.cash || 0).toLocaleString('tr-TR')} ₺)
                   </button>
                 `
                   )

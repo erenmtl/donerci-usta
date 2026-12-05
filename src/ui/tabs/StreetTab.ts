@@ -672,7 +672,7 @@ export class StreetTab {
         if (opt.cashCost) {
           const scaled = Math.round(opt.cashCost * st.finance.inflationIndex);
           if (st.finance.cash < scaled) {
-            ui.showToast('Yetersiz Nakit', `${scaled} TL gerekli.`, 'warning');
+            ui.showToast('Yetersiz Nakit', `${scaled.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
             return;
           }
           st.finance.cash -= scaled;
@@ -718,7 +718,7 @@ export class StreetTab {
         return;
       }
       if (st.finance.cash < shareCost10) {
-        ui.showToast('Yetersiz Sermaye', `${shareCost10.toLocaleString('tr-TR')} TL gerekli.`, 'warning');
+        ui.showToast('Yetersiz Sermaye', `${shareCost10.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
         return;
       }
       st.finance.cash -= shareCost10;
@@ -742,7 +742,7 @@ export class StreetTab {
     container.querySelector('#btn-street-tea')?.addEventListener('click', () => {
       const cost = Math.round(350 * st.finance.inflationIndex);
       if (st.finance.cash < cost) {
-        ui.showToast('Yetersiz Bakiye', `${cost} TL gerekli.`, 'warning');
+        ui.showToast('Yetersiz Bakiye', `${cost.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
         return;
       }
       st.finance.cash -= cost;
@@ -767,7 +767,7 @@ export class StreetTab {
     container.querySelector('#btn-street-askma')?.addEventListener('click', () => {
       const cost = Math.round(600 * st.finance.inflationIndex);
       if (st.finance.cash < cost) {
-        ui.showToast('Yetersiz Bakiye', `${cost} TL gerekli.`, 'warning');
+        ui.showToast('Yetersiz Bakiye', `${cost.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
         return;
       }
       st.finance.cash -= cost;

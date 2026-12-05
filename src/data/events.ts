@@ -48,7 +48,7 @@ export const RANDOM_EVENTS: GameEventDef[] = [
         }
       },
       {
-        label: 'Çırakla Hızlıca Tezgahı Тоparla ve Kendin İlgilen (-15 Enerji)',
+        label: 'Çırakla Hızlıca Tezgahı Toparla ve Kendin İlgilen (-15 Enerji)',
         outcomeText: 'Ufak bir uyarı ile cezadan kurtuldun ama yorucu oldu.',
         effects: {
           energyDelta: -15,
@@ -214,7 +214,7 @@ export const RANDOM_EVENTS: GameEventDef[] = [
     category: 'musteri_akisi',
     title: 'Mahallede Büyük Derbi Heyecanı!',
     icon: '⚽',
-    description: 'Bu akşam büyük maç var. Kahveler ve sokak şimdiden формаlı taraftarlarla dolmaya başladı.',
+    description: 'Bu akşam büyük maç var. Kahveler ve sokak şimdiden formalı taraftarlarla dolmaya başladı.',
     choices: [
       {
         label: 'Şişe Ekstra Et Tak ve "Taraftar Dürüm + Şalgam" Kampanyası Başlat (-1.200 ₺)',

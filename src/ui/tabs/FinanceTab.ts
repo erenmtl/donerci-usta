@@ -10,7 +10,8 @@ import { ChartRenderer } from '../../render/ChartRenderer.ts';
 import { FURNITURE_CATALOG, WALL_STYLES, FLOOR_STYLES, SHOP_UPGRADES } from '../../data/furniture.ts';
 import { INGREDIENTS, SUPPLIER_TIERS } from '../../data/ingredients.ts';
 import { RECIPES } from '../../data/recipes.ts';
-import { STREET_NPCS } from '../../data/npcs.ts';
+import { STREET_NPCS, ELITE_NPCS } from '../../data/npcs.ts';
+import { escapeHtml } from '../../core/sanitize.ts';
 import { ACHIEVEMENTS, INVESTMENT_CATALOG, LOAN_PACKAGES } from '../../data/achievements.ts';
 import { SPECIAL_CALENDAR_DAYS } from '../../data/events.ts';
 import { NEIGHBORHOOD_TYPES } from '../../data/scenarios.ts';
@@ -32,6 +33,14 @@ export class FinanceTab {
       const ns = st.npcs[npc.id];
       if (ns && ns.partnerShare > 0) {
         partnerVal += Math.round(npc.partnerBaseValuation * st.finance.inflationIndex * (ns.partnerShare / 100));
+      }
+    }
+    if (st.eliteNpcs) {
+      for (const enpc of ELITE_NPCS) {
+        const ens = st.eliteNpcs[enpc.id];
+        if (ens && ens.partnerShare > 0) {
+          partnerVal += Math.round(enpc.partnerBaseValuation * st.finance.inflationIndex * (ens.partnerShare / 100));
+        }
       }
     }
 
@@ -213,8 +222,8 @@ export class FinanceTab {
                           <div style="width:${ns.partnerShare * 2}%;background:${col};"></div>
                         </div>
                       </div>
-                      <button class="btn btn-primary btn-sm" data-partner-npc="${npc.id}" ${ns.partnerShare >= 50 ? 'disabled' : ''}>
-                        ${ns.partnerShare >= 50 ? 'Tamamlandı' : `+%10 Ortak Ol`}
+                      <button class="btn btn-primary btn-sm" data-partner-npc="${npc.id}" ${ns.partnerShare >= 50 || ns.relation < 55 ? 'disabled' : ''}>
+                        ${ns.partnerShare >= 50 ? 'Tamamlandı' : ns.relation < 55 ? '🔒 %55 Güven Gerekir' : `+%10 Ortak Ol`}
                       </button>
                     </div>
                   `;
@@ -256,8 +265,8 @@ export class FinanceTab {
                     .map(
                       (v) => `
                     <tr>
-                      <td><strong>${v.debtorName}</strong></td>
-                      <td>${v.note}</td>
+                      <td><strong>${escapeHtml(v.debtorName)}</strong></td>
+                      <td>${escapeHtml(v.note)}</td>
                       <td style="font-weight:800;color:var(--accent-secondary);">${v.amount.toLocaleString('tr-TR')} ₺</td>
                       <td>%${v.trustScore}</td>
                       <td style="display:flex;gap:6px;">
@@ -364,9 +373,15 @@ export class FinanceTab {
         const cat = INVESTMENT_CATALOG.find((c) => c.id === id);
         if (!cat) return;
         let holding = st.finance.holdings.find((h) => h.id === id);
-        const price = holding ? holding.currentUnitValue : Math.round(cat.baseUnitValue * st.finance.inflationIndex);
+        const price = holding
+          ? holding.currentUnitValue
+          : cat.id === 'gram_altin'
+            ? st.finance.goldPrice
+            : cat.id === 'doviz_sepeti'
+              ? Math.round(st.finance.usdPrice * 100)
+              : Math.round(cat.baseUnitValue * st.finance.inflationIndex);
         if (st.finance.cash < price) {
-          ui.showToast('Yetersiz Bakiye', `${price.toLocaleString('tr-TR')} TL gerekli.`, 'warning');
+          ui.showToast('Yetersiz Bakiye', `${price.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
           return;
         }
         st.finance.cash -= price;
@@ -381,8 +396,10 @@ export class FinanceTab {
             dailyYieldRate: cat.dailyYieldRate
           });
         } else {
+          holding.avgCost = Math.round((holding.avgCost * holding.units + price) / (holding.units + 1));
           holding.units += 1;
         }
+        SaveManager.saveAuto(st);
         ui.engine.checkAchievements();
         ui.showToast('Yatırım Yapıldı 💼', `1 adet ${cat.name} portföyünüze eklendi.`, 'success');
         bus.emit('state:updated', st);
@@ -398,7 +415,8 @@ export class FinanceTab {
         st.finance.cash += holding.currentUnitValue;
         holding.units -= 1;
         if (holding.units <= 0) st.finance.holdings.splice(idx, 1);
-        ui.showToast('Varlık Bozduruldu 💵', `${holding.currentUnitValue.toLocaleString('tr-TR')} TL kasaya eklendi.`, 'info');
+        SaveManager.saveAuto(st);
+        ui.showToast('Varlık Bozduruldu 💵', `${holding.currentUnitValue.toLocaleString('tr-TR')} ₺ kasaya eklendi.`, 'info');
         bus.emit('state:updated', st);
       });
     });
@@ -409,13 +427,19 @@ export class FinanceTab {
         const npc = STREET_NPCS.find((n) => n.id === npcId);
         if (!npc) return;
         const ns = st.npcs[npc.id];
+        if (!ns || ns.partnerShare >= 50) return;
+        if (ns.relation < 55) {
+          ui.showToast('Güven Yetersiz', `${npc.name} ile ortaklık için mahalle güveni en az %55 olmalı.`, 'warning');
+          return;
+        }
         const cost10 = Math.round(npc.partnerBaseValuation * st.finance.inflationIndex * 0.10);
         if (st.finance.cash < cost10) {
-          ui.showToast('Yetersiz Bakiye', `${cost10.toLocaleString('tr-TR')} TL gerekli.`, 'warning');
+          ui.showToast('Yetersiz Bakiye', `${cost10.toLocaleString('tr-TR')} ₺ gerekli.`, 'warning');
           return;
         }
         st.finance.cash -= cost10;
         ns.partnerShare = Math.min(50, ns.partnerShare + 10);
+        SaveManager.saveAuto(st);
         ui.engine.checkAchievements();
         ui.showToast('Ortaklık Artırıldı 👑', `${npc.shopName} ortaklık payınız %${ns.partnerShare} oldu!`, 'success');
         bus.emit('state:updated', st);
@@ -430,7 +454,7 @@ export class FinanceTab {
         const ver = st.finance.veresiyeList[idx];
         st.finance.cash += ver.amount;
         st.finance.veresiyeList.splice(idx, 1);
-        ui.showToast('Veresiye Tahsil Edildi 💵', `${ver.debtorName} borcu olan ${ver.amount} TL'yi ödedi.`, 'success');
+        ui.showToast('Veresiye Tahsil Edildi 💵', `${ver.debtorName} borcu olan ${ver.amount.toLocaleString('tr-TR')} ₺'yi ödedi.`, 'success');
         bus.emit('state:updated', st);
       });
     });
@@ -453,8 +477,20 @@ export class FinanceTab {
         const id = (btn as HTMLElement).getAttribute('data-take-loan');
         const pkg = LOAN_PACKAGES.find((p) => p.id === id);
         if (!pkg) return;
+
+        // Kredi limiti: Aynı anda en fazla 2 aktif kredi ve toplam borç tavanı
+        if (st.finance.loans.length >= 2) {
+          ui.showToast('Kredi Limiti Dolu 🏦', 'Aynı anda en fazla 2 aktif banka krediniz olabilir. Önce mevcut borçlarınızdan birini kapatın.', 'warning');
+          return;
+        }
         const scaledPrincipal = Math.round(pkg.principal * st.finance.inflationIndex);
         const scaledTotal = Math.round(pkg.totalRepayment * st.finance.inflationIndex);
+        const maxDebtAllowed = Math.round(Math.max(180000 * st.finance.inflationIndex, Math.max(0, ui.engine.getNetWorth()) * 1.5));
+        if (st.finance.bankDebt + scaledTotal > maxDebtAllowed) {
+          ui.showToast('Banka Risk Limiti Aşıldı 🏦', `Toplam kredi borcunuz özsermaye tavanını (${maxDebtAllowed.toLocaleString('tr-TR')} ₺) aşamaz.`, 'warning');
+          return;
+        }
+
         st.finance.cash += scaledPrincipal;
         st.finance.loans.push({
           id: 'loan_' + Date.now(),
@@ -465,7 +501,8 @@ export class FinanceTab {
           missedPayments: 0
         });
         st.finance.bankDebt = st.finance.loans.reduce((s, l) => s + l.remainingPrincipal, 0);
-        ui.showToast('Kredi Onaylandı 🏦', `${scaledPrincipal.toLocaleString('tr-TR')} TL hesabınıza geçti.`, 'success');
+        SaveManager.saveAuto(st);
+        ui.showToast('Kredi Onaylandı 🏦', `${scaledPrincipal.toLocaleString('tr-TR')} ₺ hesabınıza geçti.`, 'success');
         bus.emit('state:updated', st);
       });
     });
