@@ -32,11 +32,13 @@ export const EXPANSION_CONFIG = {
 
 export interface QuestDef {
   id: string;
-  tier: number; // 1: 2.Şube Hakkı, 2: 3.Şube Hakkı, 3: Şehirlerarası Hak, 4: Bölgesel Zincir, 5: Türkiye İmparatorluğu
+  tier: number; // 1..5 Ana Şube Yetki Kademeleri, 0: Özel Ustalık & Yan Görevler
   tierTitle: string;
   title: string;
   description: string;
   icon: string;
+  category?: 'yetki' | 'mutfak' | 'esnaf' | 'yonetim' | 'rekabet' | 'aile' | 'holding';
+  isSideQuest?: boolean;
   metric:
     | 'total_customers'
     | 'daily_revenue'
@@ -48,7 +50,23 @@ export interface QuestDef {
     | 'active_branches'
     | 'active_cities'
     | 'staff_count'
-    | 'net_worth';
+    | 'net_worth'
+    | 'active_menu_count'
+    | 'decor_score'
+    | 'seating_capacity'
+    | 'online_orders'
+    | 'active_deals'
+    | 'partnered_shops'
+    | 'elite_deals'
+    | 'homegrown_managers'
+    | 'managers_count'
+    | 'rivals_defeated'
+    | 'family_harmony'
+    | 'family_working'
+    | 'franchise_count'
+    | 'warehouse_built'
+    | 'holding_investments'
+    | 'gastronomy_star';
   targetValue: number;
   rewardCash: number;
   rewardBrandRep: number;
@@ -256,5 +274,249 @@ export const QUEST_CATALOG: QuestDef[] = [
     rewardCash: 120000,
     rewardBrandRep: 10,
     unlocksMaxBranches: 99
+  },
+
+  // ==========================================================================
+  // ÖZEL USTALIK, ESNAF, REKABET, AİLE VE HOLDİNG GÖREVLERİ (Çeşitlendirilmiş)
+  // ==========================================================================
+  {
+    id: 'q_side_menu_master',
+    tier: 0,
+    isSideQuest: true,
+    category: 'mutfak',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Zengin Döner Menüsü',
+    description: 'Menünde aynı anda en az 8 farklı ürünü aktif satışa aç.',
+    icon: '🍽️',
+    metric: 'active_menu_count',
+    targetValue: 8,
+    rewardCash: 6500,
+    rewardBrandRep: 2,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_decor_king',
+    tier: 0,
+    isSideQuest: true,
+    category: 'mutfak',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'İç Mimari & Şık Salon',
+    description: 'Aktif şubenin Salon Dekorasyon Puanını 45 ve üzerine çıkar.',
+    icon: '🪑',
+    metric: 'decor_score',
+    targetValue: 45,
+    rewardCash: 9000,
+    rewardBrandRep: 3,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_seating_pro',
+    tier: 0,
+    isSideQuest: true,
+    category: 'mutfak',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Geniş Aile Lokantası',
+    description: 'Aktif şubenin koltuk kapasitesini 16 kişiye çıkar.',
+    icon: '🏛️',
+    metric: 'seating_capacity',
+    targetValue: 16,
+    rewardCash: 12000,
+    rewardBrandRep: 3,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_online_hub',
+    tier: 0,
+    isSideQuest: true,
+    category: 'mutfak',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Sıcak Paket Servis Yıldızı',
+    description: 'Online paket servisi aktif edip bir günde en az 6 online sipariş teslim et.',
+    icon: '🛵',
+    metric: 'online_orders',
+    targetValue: 6,
+    rewardCash: 8500,
+    rewardBrandRep: 3,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_guild_deals',
+    tier: 0,
+    isSideQuest: true,
+    category: 'esnaf',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Çarşıda Sözü Geçen Esnaf',
+    description: 'Komşu esnaflarla en az 2 özel tedarik veya ticaret anlaşması imzala.',
+    icon: '🤝',
+    metric: 'active_deals',
+    targetValue: 2,
+    rewardCash: 11000,
+    rewardBrandRep: 4,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_partner_owner',
+    tier: 0,
+    isSideQuest: true,
+    category: 'esnaf',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Çarşının Yatırımcı Ortağı',
+    description: 'En az 1 komşu dükkana veya konsey kurumuna ortaklık hissesi al.',
+    icon: '💎',
+    metric: 'partnered_shops',
+    targetValue: 1,
+    rewardCash: 16000,
+    rewardBrandRep: 4,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_elite_council',
+    tier: 0,
+    isSideQuest: true,
+    category: 'esnaf',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Üst Düzey İş Konseyi Masası',
+    description: '3+ şubeye ulaşıp Üst Sınıf İş Konseyi ile en az 2 stratejik protokol imzala.',
+    icon: '🏛️',
+    metric: 'elite_deals',
+    targetValue: 2,
+    rewardCash: 45000,
+    rewardBrandRep: 6,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_rival_monopoly',
+    tier: 0,
+    isSideQuest: true,
+    category: 'rekabet',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Mahalle Tekeli Zaferi',
+    description: 'Esnaf rekabetinde en az 1 rakip dönercinin pazar payını %10 altına düşürüp iflas ettir.',
+    icon: '⚔️',
+    metric: 'rivals_defeated',
+    targetValue: 1,
+    rewardCash: 22000,
+    rewardBrandRep: 6,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_homegrown_mgr',
+    tier: 0,
+    isSideQuest: true,
+    category: 'yonetim',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Çıraktan Müdürlüğe Vefa',
+    description: 'Kendi dükkanında yetişen bir Baş Ustayı %100 sadakatle Şube Müdürü yap.',
+    icon: '🎖️',
+    metric: 'homegrown_managers',
+    targetValue: 1,
+    rewardCash: 18000,
+    rewardBrandRep: 4,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_manager_team',
+    tier: 0,
+    isSideQuest: true,
+    category: 'yonetim',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Otopilot Yönetim Kadrosu',
+    description: 'Genel Merkez kadrosunda en az 3 Şube veya Bölge Müdürü istihdam et.',
+    icon: '👔',
+    metric: 'managers_count',
+    targetValue: 3,
+    rewardCash: 28000,
+    rewardBrandRep: 4,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_family_harmony',
+    tier: 0,
+    isSideQuest: true,
+    category: 'aile',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Huzurlu Ocak, Huzurlu Yuva',
+    description: 'Aile Uyumu (Family Harmony) puanını %92 ve üzerine çıkar.',
+    icon: '❤️',
+    metric: 'family_harmony',
+    targetValue: 92,
+    rewardCash: 10000,
+    rewardBrandRep: 3,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_second_gen',
+    tier: 0,
+    isSideQuest: true,
+    category: 'aile',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Aile Mirası & Omuz Omuza',
+    description: 'En az 1 aile üyesini dükkan kadrosuna veya şube yönetimine dahil et.',
+    icon: '👨‍👩‍👧‍👦',
+    metric: 'family_working',
+    targetValue: 1,
+    rewardCash: 15000,
+    rewardBrandRep: 4,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_franchise_net',
+    tier: 0,
+    isSideQuest: true,
+    category: 'holding',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'İsim Hakkı & Bayilik Ağı',
+    description: 'Harita üzerinden en az 1 Bayilik (Franchise) sözleşmesi imzala.',
+    icon: '◆',
+    metric: 'franchise_count',
+    targetValue: 1,
+    rewardCash: 35000,
+    rewardBrandRep: 5,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_central_wh',
+    tier: 0,
+    isSideQuest: true,
+    category: 'holding',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Soğuk Zincir Lojistik Üssü',
+    description: 'Genel Merkez sekmesinden Merkez Depo & Soğuk Zincir Üssünü kur.',
+    icon: '🏭',
+    metric: 'warehouse_built',
+    targetValue: 1,
+    rewardCash: 40000,
+    rewardBrandRep: 5,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_holding_endgame',
+    tier: 0,
+    isSideQuest: true,
+    category: 'holding',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Dikey Entegre Döner Holdingi',
+    description: '5+ şubeye ulaşıp hem Merkez Ar-Ge Mutfağını hem de Bölgesel Besi Çiftliğini kur.',
+    icon: '🧪',
+    metric: 'holding_investments',
+    targetValue: 2,
+    rewardCash: 150000,
+    rewardBrandRep: 8,
+    unlocksMaxBranches: 1
+  },
+  {
+    id: 'q_side_gastronomy_star',
+    tier: 0,
+    isSideQuest: true,
+    category: 'holding',
+    tierTitle: '🌟 Özel Ustalık, Esnaf, Rekabet & Holding Görevleri',
+    title: 'Altın Şiş Gastronomi Efsanesi',
+    description: 'Tüm şubelerde 10 gün kesintisiz %90+ Hijyen ve 85+ İtibar ile Ulusal Gastronomi Yıldızını kazan.',
+    icon: '🌟',
+    metric: 'gastronomy_star',
+    targetValue: 1,
+    rewardCash: 200000,
+    rewardBrandRep: 12,
+    unlocksMaxBranches: 1
   }
 ];

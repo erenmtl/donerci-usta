@@ -235,6 +235,9 @@ export class ManagementSystem {
     };
 
     state.chainManagement.managers.push(newMgr);
+    if (state.careerStats) {
+      state.careerStats.homegrownManagersCount = (state.careerStats.homegrownManagersCount || 0) + 1;
+    }
 
     if (targetBranchId && targetBranchId !== 'none') {
       this.assignManager(state, newMgr.id, targetBranchId);

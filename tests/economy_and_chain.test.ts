@@ -39,6 +39,9 @@ import { QuestSystem } from '../src/core/QuestSystem.ts';
 import { ManagementSystem } from '../src/core/ManagementSystem.ts';
 import { SaveManager } from '../src/core/SaveManager.ts';
 import { I18n } from '../src/core/i18n.ts';
+import { SetupModal } from '../src/ui/SetupModal.ts';
+import { LifeSummaryModal } from '../src/ui/LifeSummaryModal.ts';
+import { QUEST_CATALOG } from '../src/data/quests.ts';
 import { getDistrictsForProvince, TURKEY_PROVINCES } from '../src/data/turkey_map.ts';
 import { INVESTMENT_CATALOG } from '../src/data/achievements.ts';
 
@@ -552,5 +555,72 @@ describe('Dönerci Usta - Faz 0..8 Birim Testleri ve Gerçek Motor Denge Simüla
     engine.applyEventChoice('aile_amcaoglu_mudurluk', 0);
     expect(st.family.familyHarmony).toBeGreaterThan(prevHarmony);
     expect(st.chainManagement.managers.some((m) => m.name.includes('Cevahir'))).toBe(true);
+  });
+
+  it('Oyun Uzunluğu Modları (14/30/120 Gün), Hızlı Başla, Şube Bazlı İstatistikler, Genişletilmiş Görevler, Üst Konsey & Hayat Özeti Kartı', () => {
+    // 1. Hızlı Başla rastgele profil + Hızlı mod (1 yıl = 14 gün)
+    const randomProfile = SetupModal.generateRandomProfile('hizli');
+    const engine = new GameEngine();
+    engine.startNewGame(randomProfile);
+
+    expect(engine.state.initialized).toBe(true);
+    expect(engine.state.time.gameLength).toBe('hizli');
+    expect(engine.state.time.daysPerYear).toBe(14);
+    const startAge = engine.state.player.age;
+
+    // 14 gün bitince 2. yıla geçmeli ve karakter 1 yaş büyümeli
+    for (let i = 0; i < 14; i++) {
+      engine.finishDay();
+    }
+    expect(engine.state.time.year).toBe(2);
+    expect(engine.state.player.age).toBe(startAge + 1);
+
+    // 2. Normal mod (1 yıl = 30 gün) ve Uzun mod (1 yıl = 120 gün)
+    expect(GameEngine.getDaysPerYearForMode('normal')).toBe(30);
+    expect(GameEngine.getDaysPerYearForMode('uzun')).toBe(120);
+
+    // 3. Her şube kendi ledgerHistory ve localNpcs verisine sahip olmalı (<3 şube)
+    const st = engine.state;
+    st.finance.cash = 500000;
+    st.quests.maxAllowedBranches = 10;
+    st.quests.completedQuestIds = QUEST_CATALOG.filter((q) => !q.isSideQuest).map((q) => q.id);
+    st.reputation.countryReputation = 82;
+    for (const p of TURKEY_PROVINCES) st.reputation.cityReputations[p.id] = 80;
+
+    const hq = st.branches[0];
+    const dists = getDistrictsForProvince(hq.provinceId).filter((d) => d.id !== hq.districtId);
+    expect(BranchSystem.openNewBranch(st, hq.provinceId, dists[0].id).ok).toBe(true);
+    expect(st.branches.length).toBe(2);
+
+    // 1. şubede kasap ilişkisini 95 yap, 2. şubeye geçince 2. şubenin kendi yerel esnaf ilişkisi bağımsız olmalı
+    st.npcs['kasap_hasan'].relation = 95;
+    BranchSystem.switchActiveBranch(st, st.branches[1].id);
+    expect(st.npcs['kasap_hasan'].relation).not.toBe(95);
+
+    // Gün sonunda her iki şubenin kendi ledgerHistory dizisine ayrı kayıt düşmeli
+    st.branches[0].todayRevenue = 5200;
+    st.finance.todayStats.revenue = 3800;
+    engine.finishDay();
+    expect((st.branches[0].ledgerHistory || []).length).toBeGreaterThan(0);
+    expect((st.branches[1].ledgerHistory || []).length).toBeGreaterThan(0);
+
+    // 4. 3+ şubede Üst Sınıf Konsey protokolü (elite_et_kombina) et maliyetini düşürmeli
+    expect(BranchSystem.openNewBranch(st, hq.provinceId, dists[1].id).ok).toBe(true);
+    expect(st.branches.length).toBe(3);
+    const meatBeforeElite = engine.getIngredientUnitCost('yaprak_et');
+    st.eliteNpcs!['elite_et_kombina'].hasActiveDeal = true;
+    const meatAfterElite = engine.getIngredientUnitCost('yaprak_et');
+    expect(meatAfterElite).toBeLessThan(meatBeforeElite);
+
+    // 5. Çeşitlendirilmiş görev sayısı 30 olmalı
+    expect(QUEST_CATALOG.length).toBe(30);
+
+    // 6. Paylaşılabilir Hayat Özeti Kartı oyunun herhangi bir anında doğru istatistik ve metin üretmeli
+    const summary = LifeSummaryModal.collectStats(engine);
+    expect(summary.totalBranches).toBe(3);
+    expect(summary.year).toBe(2);
+    const shareText = LifeSummaryModal.buildShareText(summary);
+    expect(shareText).toContain('DÖNERCİ USTA');
+    expect(shareText).toContain(summary.shopName);
   });
 });

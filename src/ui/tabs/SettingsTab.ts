@@ -14,9 +14,13 @@ export class SettingsTab {
     engine: GameEngine,
     onRefresh: () => void,
     onFullReset: () => void,
-    onToast: (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => void
+    onToast: (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => void,
+    onOpenLifeSummary?: () => void,
+    onOpenFeedback?: () => void
   ): void {
     const slots = SaveManager.getSlotsMeta();
+    const daysPerYear = engine.state.time.daysPerYear || 30;
+    const lengthLabel = daysPerYear === 14 ? 'Hızlı (14 Gün/Yıl)' : daysPerYear === 120 ? 'Uzun (120 Gün/Yıl)' : 'Normal (30 Gün/Yıl)';
 
     container.innerHTML = `
       <div class="panel-scroll">
@@ -64,6 +68,34 @@ export class SettingsTab {
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
             <button class="btn ${I18n.getLang() === 'tr' ? 'btn-primary' : 'btn-outline'} btn-sm" data-set-lang="tr">🇹🇷 Türkçe (TR)</button>
             <button class="btn ${I18n.getLang() === 'en' ? 'btn-primary' : 'btn-outline'} btn-sm" data-set-lang="en">🇬🇧 English (Global EN)</button>
+          </div>
+        </div>
+
+        <div class="dashboard-2col" style="margin-bottom:18px;">
+          <div class="game-card" style="border-color:var(--accent-secondary);">
+            <div class="card-head">
+              <div class="card-title">📜 Paylaşılabilir Hayat & İmparatorluk Özeti</div>
+              <span class="badge badge-warning">${lengthLabel}</span>
+            </div>
+            <div style="font-size:0.83rem;color:var(--text-secondary);">
+              Oyunu bıraktığınız herhangi bir anda veya emekli olurken karakterinizin ve şirketinizin tüm istatistiklerini görsel PNG kartı olarak indirin veya paylaşın!
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" id="btn-settings-life-summary">📜 Hayat Özeti Kartını Görüntüle & Paylaş</button>
+            </div>
+          </div>
+
+          <div class="game-card" style="border-color:var(--sky);">
+            <div class="card-head">
+              <div class="card-title">💬 Geri Bildirim & Hata Bildirimi</div>
+              <span class="badge badge-info">Tek Tıkla Gönder</span>
+            </div>
+            <div style="font-size:0.83rem;color:var(--text-secondary);">
+              Oyundaki fikirlerinizi, yeni özellik taleplerinizi veya gördüğünüz hataları kolayca geliştiriciye iletin.
+            </div>
+            <div>
+              <button class="btn btn-outline btn-sm" id="btn-settings-feedback">💬 Geri Bildirim Formunu Aç</button>
+            </div>
           </div>
         </div>
 
@@ -121,6 +153,14 @@ export class SettingsTab {
           onFullReset();
         }
       });
+    });
+
+    container.querySelector('#btn-settings-life-summary')?.addEventListener('click', () => {
+      onOpenLifeSummary?.();
+    });
+
+    container.querySelector('#btn-settings-feedback')?.addEventListener('click', () => {
+      onOpenFeedback?.();
     });
 
     container.querySelector('#btn-new-game-modal')?.addEventListener('click', () => {

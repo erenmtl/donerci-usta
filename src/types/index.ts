@@ -8,6 +8,7 @@ export type Season = 'İlkbahar' | 'Yaz' | 'Sonbahar' | 'Kış';
 export type DayPhase = 'sabah_hazirlik' | 'acilis' | 'ogle_yogunlugu' | 'aksam_servisi' | 'kapanis';
 export type CustomerType = 'ogrenci' | 'isci' | 'aile' | 'turist' | 'esnaf';
 export type DifficultyLevel = 'kolay' | 'normal' | 'zor';
+export type GameLengthMode = 'hizli' | 'normal' | 'uzun';
 
 export type ManagementTier = 'usta' | 'mudur' | 'holding';
 export type ManagerLevel = 'sube' | 'bolge';
@@ -164,6 +165,8 @@ export interface BranchSnapshot {
   inventory: Record<string, IngredientStock>;
   staff: StaffMember[];
   menu: Record<string, MenuItemState>;
+  npcs?: Record<string, NPCState>;
+  streetFeed?: StreetEncounterLog[];
 }
 
 export interface BranchState {
@@ -197,6 +200,16 @@ export interface BranchState {
   todayNetProfit: number;
   todayCustomers: number;
   totalCumulativeProfit: number;
+  totalRevenue?: number;
+  totalCustomersServed?: number;
+  bestDayRevenue?: number;
+  daysOpen?: number;
+  ledgerHistory?: DailyLedgerEntry[];
+  hourlyStats?: HourlyPoint[];
+  customerTypeStats?: Record<CustomerType, number>;
+  reviews?: CustomerReview[];
+  localNpcs?: Record<string, NPCState>;
+  managerGuildSummary?: string;
   competitor?: BranchCompetitor;
   monopolyBonusEarned?: boolean;
   snapshot?: BranchSnapshot;
@@ -349,6 +362,8 @@ export interface GameState {
     speed: 0 | 1 | 2 | 4;
     phase: DayPhase;
     specialEventToday?: string;
+    gameLength?: GameLengthMode;
+    daysPerYear?: number;
   };
 
   finance: {
@@ -409,10 +424,20 @@ export interface GameState {
   menu: Record<string, MenuItemState>;
   staff: StaffMember[];
   npcs: Record<string, NPCState>;
+  eliteNpcs?: Record<string, NPCState>;
   streetFeed: StreetEncounterLog[];
+  eliteFeed?: StreetEncounterLog[];
   reviews: CustomerReview[];
   unlockedAchievements: string[];
   storyLog: Array<{ day: number; title: string; text: string }>;
+  careerStats?: {
+    rivalsDefeated: number;
+    totalRevenueEarned: number;
+    totalProfitEarned: number;
+    peakCash: number;
+    homegrownManagersCount: number;
+    retired?: boolean;
+  };
 
   // BAYİLEŞME, GÖREV, 3 KATMANLI İTİBAR, HARİTA VE ZİNCİR YÖNETİMİ
   activeBranchId: string;

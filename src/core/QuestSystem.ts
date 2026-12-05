@@ -51,6 +51,53 @@ export class QuestSystem {
       }
       case 'net_worth':
         return Math.round(netWorth);
+      case 'active_menu_count':
+        return Object.values(state.menu || {}).filter((m) => m.active).length;
+      case 'decor_score':
+        return Math.round(state.shop.decorScore || 0);
+      case 'seating_capacity':
+        return Math.round(state.shop.seatingCapacity || 0);
+      case 'online_orders':
+        return state.finance.todayStats.onlineOrdersServed || 0;
+      case 'active_deals': {
+        const localDeals = Object.values(state.npcs || {}).filter((n) => n.hasActiveDeal).length;
+        const eliteDeals = Object.values(state.eliteNpcs || {}).filter((n) => n.hasActiveDeal).length;
+        return localDeals + eliteDeals;
+      }
+      case 'partnered_shops': {
+        const localPartners = Object.values(state.npcs || {}).filter((n) => n.partnerShare > 0).length;
+        const elitePartners = Object.values(state.eliteNpcs || {}).filter((n) => n.partnerShare > 0).length;
+        return localPartners + elitePartners;
+      }
+      case 'elite_deals':
+        return Object.values(state.eliteNpcs || {}).filter((n) => n.hasActiveDeal).length;
+      case 'homegrown_managers':
+        return Math.max(
+          state.careerStats?.homegrownManagersCount || 0,
+          (state.chainManagement?.managers || []).filter((m) => m.homegrown).length
+        );
+      case 'managers_count':
+        return (state.chainManagement?.managers || []).length;
+      case 'rivals_defeated':
+        return Math.max(
+          state.careerStats?.rivalsDefeated || 0,
+          (state.branches || []).filter((b) => b.monopolyBonusEarned).length
+        );
+      case 'family_harmony':
+        return Math.round(state.family?.familyHarmony ?? state.family?.avgHappiness ?? 80);
+      case 'family_working': {
+        const inFam = (state.family?.members || []).filter((m) => m.worksInShop).length;
+        const inMgr = (state.chainManagement?.managers || []).filter((m) => m.isFamily).length;
+        return Math.max(inFam, inMgr);
+      }
+      case 'franchise_count':
+        return (state.branches || []).filter((b) => b.isFranchise).length;
+      case 'warehouse_built':
+        return state.chainManagement?.warehouse?.built ? 1 : 0;
+      case 'holding_investments':
+        return (state.chainManagement?.rdKitchenBuilt ? 1 : 0) + (state.chainManagement?.livestockFarmBuilt ? 1 : 0);
+      case 'gastronomy_star':
+        return state.chainManagement?.gastronomyStarAwarded ? 1 : 0;
       default:
         return 0;
     }
@@ -69,8 +116,8 @@ export class QuestSystem {
     let newlyCompleted = false;
 
     for (const q of QUEST_CATALOG) {
-      // Sadece mevcut kademe veya önceki kademedeki görevler tamamlanabilir
-      if (q.tier > state.quests.currentTier) continue;
+      // Yan/özel görevler her zaman açık; kademe görevleri mevcut veya önceki kademede açılır
+      if (!q.isSideQuest && q.tier > state.quests.currentTier) continue;
       if (state.quests.completedQuestIds.includes(q.id)) continue;
 
       const val = this.getMetricValue(state, q.metric, netWorth);
@@ -97,7 +144,7 @@ export class QuestSystem {
 
     // Mevcut kademedeki tüm görevler bittiyse şube açma hakkını yükselt ve sonraki kademeyi aç!
     for (let tier = 1; tier <= 5; tier++) {
-      const tierQuests = QUEST_CATALOG.filter((q) => q.tier === tier);
+      const tierQuests = QUEST_CATALOG.filter((q) => !q.isSideQuest && q.tier === tier);
       const allDone = tierQuests.every((q) => state.quests.completedQuestIds.includes(q.id));
       if (allDone) {
         const unlockLimit = tierQuests[0]?.unlocksMaxBranches || 2;
@@ -123,7 +170,7 @@ export class QuestSystem {
   public static getAllQuestStatuses(state: GameState, netWorth: number) {
     return QUEST_CATALOG.map((def) => {
       const completed = state.quests?.completedQuestIds.includes(def.id) || false;
-      const locked = def.tier > (state.quests?.currentTier || 1);
+      const locked = !def.isSideQuest && def.tier > (state.quests?.currentTier || 1);
       const currentValue = completed ? def.targetValue : this.getMetricValue(state, def.metric, netWorth);
       const progressPct = completed ? 100 : Math.min(100, Math.round((currentValue / Math.max(1, def.targetValue)) * 100));
 

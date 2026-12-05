@@ -6,6 +6,7 @@
 import type { GameState, ChainManagementState, ManagerState } from '../types/index.ts';
 import { MANAGEMENT_CONFIG, MANAGER_CANDIDATE_TEMPLATES } from '../data/management.ts';
 import { TURKEY_PROVINCES } from '../data/turkey_map.ts';
+import { STREET_NPCS, ELITE_NPCS, createInitialNpcStateMap } from '../data/npcs.ts';
 import { BranchSystem } from './BranchSystem.ts';
 import { ReputationSystem } from './ReputationSystem.ts';
 
@@ -196,6 +197,57 @@ export class SaveManager {
       }
     }
 
+    // Oyun uzunluğu (1 yıl kaç gün) migrasyonu: varsayılan 30 gün (Normal)
+    if (state.time) {
+      if (!state.time.gameLength) state.time.gameLength = 'normal';
+      if (!state.time.daysPerYear) {
+        state.time.daysPerYear = state.time.gameLength === 'hizli' ? 14 : state.time.gameLength === 'uzun' ? 120 : 30;
+      }
+    }
+
+    // Üst sınıf (3+ şube) iş konseyi NPC ve kariyer istatistikleri migrasyonu
+    if (!state.eliteNpcs) {
+      state.eliteNpcs = createInitialNpcStateMap(ELITE_NPCS, 52, 3);
+    } else {
+      for (const enpc of ELITE_NPCS) {
+        if (!state.eliteNpcs[enpc.id]) {
+          state.eliteNpcs[enpc.id] = {
+            id: enpc.id,
+            relation: 52,
+            shopHealth: 90,
+            hasActiveDeal: false,
+            partnerShare: 0,
+            talkedToday: false
+          };
+        }
+      }
+    }
+    if (!state.eliteFeed || !Array.isArray(state.eliteFeed)) {
+      state.eliteFeed = [
+        {
+          id: 'ef_mig_1',
+          timeLabel: '09:00',
+          speaker: 'Türkiye Ticaret & Franchise Konseyi',
+          role: 'Üst Düzey İş Konseyi',
+          text: '3 ve üzeri şubede yerel esnaf ilişkilerini müdürleriniz devralır; siz ulusal iş konseyi ile masaya oturursunuz.',
+          impactLabel: 'Üst Düzey Konsey',
+          tone: 'info'
+        }
+      ];
+    }
+    if (!state.careerStats) {
+      const totalHistRev = (state.finance?.ledgerHistory || []).reduce((s, d) => s + (d.revenue || 0), 0);
+      const totalHistProf = (state.finance?.ledgerHistory || []).reduce((s, d) => s + (d.netProfit || 0), 0);
+      state.careerStats = {
+        rivalsDefeated: state.branches.filter((b) => b.monopolyBonusEarned).length,
+        totalRevenueEarned: totalHistRev,
+        totalProfitEarned: totalHistProf,
+        peakCash: Math.max(0, Math.round(state.finance?.cash || 0)),
+        homegrownManagersCount: (state.chainManagement?.managers || []).filter((m) => m.homegrown).length,
+        retired: false
+      };
+    }
+
     // Personel rank ve loyalty migrasyonu (aktif şube + şube snapshot'ları)
     const migrateStaffList = (list?: GameState['staff']) => {
       if (!Array.isArray(list)) return;
@@ -215,9 +267,23 @@ export class SaveManager {
       }
     };
     migrateStaffList(state.staff);
-    for (const b of state.branches) {
+    state.branches.forEach((b, bIdx) => {
       if (b.snapshot?.staff) {
         migrateStaffList(b.snapshot.staff);
+      }
+      if (!Array.isArray(b.ledgerHistory)) b.ledgerHistory = [];
+      if (!Array.isArray(b.hourlyStats) || b.hourlyStats.length === 0) {
+        b.hourlyStats = BranchSystem.createEmptyHourlyStats();
+      }
+      if (!b.customerTypeStats) b.customerTypeStats = BranchSystem.createEmptyCustomerTypeStats();
+      if (b.totalRevenue === undefined) b.totalRevenue = b.todayRevenue || 0;
+      if (b.totalCustomersServed === undefined) b.totalCustomersServed = b.todayCustomers || 0;
+      if (b.bestDayRevenue === undefined) b.bestDayRevenue = b.todayRevenue || 0;
+      if (b.daysOpen === undefined) b.daysOpen = Math.max(1, b.ledgerHistory.length || 1);
+      if (!b.localNpcs) {
+        b.localNpcs = b.isHeadquarters && state.npcs
+          ? JSON.parse(JSON.stringify(state.npcs))
+          : createInitialNpcStateMap(STREET_NPCS, 52, bIdx + 1);
       }
       if (b.competitor) {
         b.competitor.marketShare = Math.max(0, Math.min(50, Number(b.competitor.marketShare) || 20));
@@ -226,7 +292,7 @@ export class SaveManager {
         b.competitor.dampingDaysLeft = Number(b.competitor.dampingDaysLeft) || 0;
         b.competitor.flyerDaysLeft = Number(b.competitor.flyerDaysLeft) || 0;
       }
-    }
+    });
 
     ReputationSystem.syncReputations(state);
     return state;

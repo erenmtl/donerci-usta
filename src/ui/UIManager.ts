@@ -7,6 +7,8 @@ import type { DailyLedgerEntry } from '../types/index.ts';
 import { bus } from '../core/EventBus.ts';
 import { SaveManager } from '../core/SaveManager.ts';
 import { SetupModal } from './SetupModal.ts';
+import { LifeSummaryModal } from './LifeSummaryModal.ts';
+import { FeedbackModal } from './FeedbackModal.ts';
 import { ChartRenderer } from '../render/ChartRenderer.ts';
 import { FURNITURE_CATALOG, WALL_STYLES, FLOOR_STYLES, SHOP_UPGRADES } from '../data/furniture.ts';
 import { INGREDIENTS, SUPPLIER_TIERS } from '../data/ingredients.ts';
@@ -191,6 +193,8 @@ export class UIManager {
             <button class="speed-btn ${st.time.speed === 2 ? 'active' : ''}" data-speed="2">2x</button>
             <button class="speed-btn ${st.time.speed === 4 ? 'active' : ''}" data-speed="4">4x</button>
           </div>
+          <button class="speed-btn" id="btn-life-summary" title="Paylaşılabilir Hayat Özeti Kartı">📜</button>
+          <button class="speed-btn" id="btn-feedback" title="Geri Bildirim Gönder">💬</button>
           <button class="speed-btn" id="btn-lang-toggle" title="Dil Değiştir / Switch Language" style="font-weight:800;padding:0 10px;">${I18n.getLang() === 'en' ? '🇬🇧 EN' : '🇹🇷 TR'}</button>
           <button class="speed-btn" id="btn-theme-toggle" title="Tema Değiştir">${st.theme === 'dark' ? '☀️' : '🌙'}</button>
         </div>
@@ -320,7 +324,11 @@ export class UIManager {
       },
       { id: 'harita', icon: '🗺️', label: 'Harita & Şubeler', badge: `${st.branches?.length || 1} Şube` },
       { id: 'gorevler', icon: '🎯', label: 'Görevler & Yetki', badge: activeTierQuests > 0 ? activeTierQuests : '✓' },
-      { id: 'sokak', icon: '🤝', label: 'Esnaf & Mahalle' },
+      {
+        id: 'sokak',
+        icon: (st.branches?.length || 1) >= 3 ? '🏛️' : '🤝',
+        label: (st.branches?.length || 1) >= 3 ? 'Üst Konsey' : 'Esnaf & Mahalle'
+      },
       { id: 'menu', icon: '🌯', label: 'Menü & Sosyal Çevre' },
       { id: 'depo', icon: '📦', label: 'Depo & Tedarik', badge: lowStockCount > 0 ? lowStockCount : undefined },
       { id: 'personel', icon: '👨‍🍳', label: 'Personel & Paket', badge: st.staff.length || undefined },
@@ -364,6 +372,14 @@ export class UIManager {
         newLang === 'en' ? 'Global English localization is now active.' : 'Türkçe dil desteği aktif edildi.',
         'info'
       );
+    });
+
+    this.root.querySelector('#btn-life-summary')?.addEventListener('click', () => {
+      this.openLifeSummaryModal();
+    });
+
+    this.root.querySelector('#btn-feedback')?.addEventListener('click', () => {
+      this.openFeedbackModal();
     });
 
     const themeBtn = this.root.querySelector('#btn-theme-toggle');
@@ -674,8 +690,31 @@ export class UIManager {
   // 8. DEFTER, ÇOKLU FİNANS & ENFLASYON GRAFİKLERİ, YORUMLAR VE BAŞARIMLAR
   // ==========================================================================
 
+  public openLifeSummaryModal(): void {
+    const layer = this.root.querySelector('#modal-layer') as HTMLElement;
+    if (!layer) return;
+    LifeSummaryModal.open(
+      layer,
+      this.engine,
+      (title, text, type) => this.showToast(title, text, type),
+      () => {
+        this.engine.setSpeed(0);
+        SetupModal.render(this.root, this.engine, () => {
+          this.activeTab = 'dukkan';
+          this.renderMainShell();
+        });
+      }
+    );
+  }
+
+  public openFeedbackModal(): void {
+    const layer = this.root.querySelector('#modal-layer') as HTMLElement;
+    if (!layer) return;
+    FeedbackModal.open(layer, this.engine, (title, text, type) => this.showToast(title, text, type));
+  }
+
   private renderLedgerTab(container: HTMLElement): void {
-    LedgerTab.render(container, this.engine);
+    LedgerTab.render(container, this.engine, () => this.openLifeSummaryModal());
   }
 
   private renderSettingsTab(container: HTMLElement): void {
@@ -688,7 +727,9 @@ export class UIManager {
         this.activeTab = 'dukkan';
         this.renderMainShell();
       },
-      (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => this.showToast(title, text, type)
+      (title: string, text: string, type?: 'info' | 'success' | 'warning' | 'danger') => this.showToast(title, text, type),
+      () => this.openLifeSummaryModal(),
+      () => this.openFeedbackModal()
     );
   }
 

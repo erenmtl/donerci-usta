@@ -2,7 +2,7 @@
 // ÇOKLU ŞUBE, BAYİLİK (FRANCHISE) VE TÜRKİYE GENİŞLEME SİSTEMİ (BranchSystem.ts)
 // ============================================================================
 
-import type { GameState, BranchState, IngredientStock, MenuItemState } from '../types/index.ts';
+import type { GameState, BranchState, IngredientStock, MenuItemState, HourlyPoint, CustomerType } from '../types/index.ts';
 import { TURKEY_PROVINCES, getDistrictsForProvince, type DistrictDef } from '../data/turkey_map.ts';
 import { EXPANSION_CONFIG, QUEST_CATALOG } from '../data/quests.ts';
 import {
@@ -13,10 +13,28 @@ import {
 } from '../data/management.ts';
 import { INGREDIENTS } from '../data/ingredients.ts';
 import { RECIPES } from '../data/recipes.ts';
+import { STREET_NPCS, createInitialNpcStateMap } from '../data/npcs.ts';
 import { ReputationSystem } from './ReputationSystem.ts';
 import { bus } from './EventBus.ts';
 
 export class BranchSystem {
+  public static createEmptyHourlyStats(): HourlyPoint[] {
+    return [
+      { hourLabel: '08:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '10:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '12:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '14:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '16:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '18:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '20:00', revenue: 0, cost: 0, customers: 0 },
+      { hourLabel: '22:00', revenue: 0, cost: 0, customers: 0 }
+    ];
+  }
+
+  public static createEmptyCustomerTypeStats(): Record<CustomerType, number> {
+    return { ogrenci: 0, isci: 0, aile: 0, turist: 0, esnaf: 0 };
+  }
+
   /**
    * Faz 0.3: Türkçe karakter normalizasyonu ile 81 ilin tamamını TURKEY_PROVINCES üzerinden eşler.
    */
@@ -152,7 +170,15 @@ export class BranchSystem {
       todayStaffCost: 0,
       todayNetProfit: state.finance.todayStats.revenue - state.finance.todayStats.ingredientCost,
       todayCustomers: state.finance.todayStats.customersServed,
-      totalCumulativeProfit: Math.round(MANAGEMENT_CONFIG.hqInitialCumulativeProfitBase * inf)
+      totalCumulativeProfit: Math.round(MANAGEMENT_CONFIG.hqInitialCumulativeProfitBase * inf),
+      totalRevenue: state.finance.todayStats.revenue,
+      totalCustomersServed: state.finance.todayStats.customersServed,
+      bestDayRevenue: state.finance.todayStats.revenue,
+      daysOpen: 1,
+      ledgerHistory: [],
+      hourlyStats: this.createEmptyHourlyStats(),
+      customerTypeStats: { ...(state.finance?.todayStats?.byCustomerType || this.createEmptyCustomerTypeStats()) },
+      localNpcs: state.npcs ? JSON.parse(JSON.stringify(state.npcs)) : createInitialNpcStateMap(STREET_NPCS, 55, 0)
     };
   }
 
@@ -171,6 +197,11 @@ export class BranchSystem {
     active.todayRevenue = state.finance.todayStats.revenue;
     active.todayIngredientCost = state.finance.todayStats.ingredientCost;
     active.todayCustomers = state.finance.todayStats.customersServed;
+    active.hourlyStats = JSON.parse(JSON.stringify(state.finance.hourlyStats || this.createEmptyHourlyStats()));
+    active.customerTypeStats = { ...(state.finance.todayStats.byCustomerType || this.createEmptyCustomerTypeStats()) };
+    if (state.npcs) {
+      active.localNpcs = JSON.parse(JSON.stringify(state.npcs));
+    }
 
     // Stok doluluk yüzdesi
     let stockSum = 0;
@@ -184,7 +215,9 @@ export class BranchSystem {
       shop: JSON.parse(JSON.stringify(state.shop)),
       inventory: JSON.parse(JSON.stringify(state.inventory)),
       staff: JSON.parse(JSON.stringify(state.staff)),
-      menu: JSON.parse(JSON.stringify(state.menu))
+      menu: JSON.parse(JSON.stringify(state.menu)),
+      npcs: state.npcs ? JSON.parse(JSON.stringify(state.npcs)) : undefined,
+      streetFeed: JSON.parse(JSON.stringify(state.streetFeed || []))
     };
   }
 
@@ -218,6 +251,16 @@ export class BranchSystem {
       state.inventory = JSON.parse(JSON.stringify(target.snapshot.inventory));
       state.staff = JSON.parse(JSON.stringify(target.snapshot.staff));
       state.menu = JSON.parse(JSON.stringify(target.snapshot.menu));
+      if (target.snapshot.npcs) {
+        state.npcs = JSON.parse(JSON.stringify(target.snapshot.npcs));
+      } else if (target.localNpcs) {
+        state.npcs = JSON.parse(JSON.stringify(target.localNpcs));
+      }
+      if (target.snapshot.streetFeed) {
+        state.streetFeed = JSON.parse(JSON.stringify(target.snapshot.streetFeed));
+      }
+    } else if (target.localNpcs) {
+      state.npcs = JSON.parse(JSON.stringify(target.localNpcs));
     }
 
     state.shop.name = target.name;
@@ -245,11 +288,13 @@ export class BranchSystem {
   public static evaluateDistrictOpening(state: GameState, provinceId: string, district: DistrictDef) {
     const prov = TURKEY_PROVINCES.find((p) => p.id === provinceId) || TURKEY_PROVINCES[0];
     const inf = state.finance.inflationIndex;
-    const realEstateDealMult = state.npcs['emlakci_murat']?.hasActiveDeal ? 0.85 : 1.0;
+    const realEstateDealMult =
+      (state.npcs['emlakci_murat']?.hasActiveDeal ? 0.85 : 1.0) *
+      (state.eliteNpcs?.['elite_avm_ceo']?.hasActiveDeal ? 0.82 : 1.0);
 
     const alreadyOpen = state.branches.some((b) => b.districtId === district.id);
     const openingCost = Math.round(district.openingCostBase * inf * realEstateDealMult);
-    const dailyRent = Math.round(district.dailyRentBase * inf);
+    const dailyRent = Math.round(district.dailyRentBase * inf * (state.eliteNpcs?.['elite_belediye']?.hasActiveDeal ? 0.85 : 1.0));
 
     // Lojistik çarpanı: Merkez depo varsa soğuk zincir indirimi uygulanır
     const hqProvId = state.branches[0]?.provinceId || 'istanbul';
@@ -292,7 +337,8 @@ export class BranchSystem {
     const estimatedInitialRep = this.calculateInitialNeighborhoodReputation(state, provinceId);
 
     // Faz 5: Bayilik (Franchise) verilebilir mi?
-    const franchiseUpfrontFee = Math.round(openingCost * MANAGEMENT_CONFIG.franchiseUpfrontFeeRatio);
+    const chamberFranchiseBoost = state.eliteNpcs?.['elite_ticaret_odasi']?.hasActiveDeal ? 1.2 : 1.0;
+    const franchiseUpfrontFee = Math.round(openingCost * MANAGEMENT_CONFIG.franchiseUpfrontFeeRatio * chamberFranchiseBoost);
     const canGrantFranchise =
       !alreadyOpen &&
       state.branches.length >= MANAGEMENT_CONFIG.franchiseMinBranchesRequired &&
@@ -392,6 +438,18 @@ export class BranchSystem {
     const chefBaseSalary = MANAGEMENT_CONFIG.baseChefMonthlySalary;
 
     const newBranchId = `branch_${provinceId}_${district.id}_${Date.now()}`;
+    const branchLocalNpcs = createInitialNpcStateMap(STREET_NPCS, 52, state.branches.length + 1);
+    const branchStreetFeed = [
+      {
+        id: 'sf_br_init_' + Date.now(),
+        timeLabel: '08:30',
+        speaker: `${district.name} Komşu Esnafı`,
+        role: `${prov.name} / ${district.name}`,
+        text: `${district.name} sokağımıza hoş geldiniz ustam! Yeni şubeniz hayırlı, kazancınız bol olsun.`,
+        impactLabel: 'Yeni Şube Açılışı',
+        tone: 'good' as const
+      }
+    ];
     const newBranch: BranchState = {
       id: newBranchId,
       name: branchLabel,
@@ -420,6 +478,14 @@ export class BranchSystem {
       todayNetProfit: 0,
       todayCustomers: 0,
       totalCumulativeProfit: 0,
+      totalRevenue: 0,
+      totalCustomersServed: 0,
+      bestDayRevenue: 0,
+      daysOpen: 1,
+      ledgerHistory: [],
+      hourlyStats: this.createEmptyHourlyStats(),
+      customerTypeStats: this.createEmptyCustomerTypeStats(),
+      localNpcs: branchLocalNpcs,
       snapshot: {
         shop: starterShop,
         inventory: newInv,
@@ -428,13 +494,17 @@ export class BranchSystem {
             id: 'staff_br_' + Date.now(),
             name: `${district.name} Şube Ustası`,
             role: 'usta',
+            rank: 'usta',
+            loyalty: 85,
             skill: 72,
             morale: 88,
             baseSalary: chefBaseSalary,
             experienceDays: 1
           }
         ],
-        menu: newMenu
+        menu: newMenu,
+        npcs: JSON.parse(JSON.stringify(branchLocalNpcs)),
+        streetFeed: branchStreetFeed
       }
     };
 
@@ -694,6 +764,9 @@ export class BranchSystem {
       // Aile Uyumu (familyHarmony) şube verimliliğini doğrudan etkiler
       const familyHarmony = state.family?.familyHarmony ?? state.family?.avgHappiness ?? 84;
       const familyHarmonyMult = 0.88 + (familyHarmony / 100) * 0.22;
+      const eliteTrafficMult =
+        (state.eliteNpcs?.['elite_medya']?.hasActiveDeal ? 1.10 : 1.0) *
+        (state.eliteNpcs?.['elite_avm_ceo']?.hasActiveDeal ? 1.08 : 1.0);
 
       const expectedRate =
         baseRate *
@@ -711,7 +784,8 @@ export class BranchSystem {
         rivalPressure *
         gastronomyStarMult *
         competitorShareMult *
-        familyHarmonyMult;
+        familyHarmonyMult *
+        eliteTrafficMult;
 
       // Küçük zaman adımlarında olasılıksal, büyük adımlarda tam sayı + kesir
       const wholeCustomers = Math.floor(expectedRate);
@@ -752,10 +826,11 @@ export class BranchSystem {
             ? (1 + (inf - 1) * (1 - 0.65 * MANAGEMENT_CONFIG.livestockFarmInflationProtectionPct)) / inf
             : 1.0;
         const farmBaseSaving = cm?.livestockFarmBuilt ? 0.04 : 0;
+        const eliteMeatSaving = state.eliteNpcs?.['elite_et_kombina']?.hasActiveDeal ? 0.10 : 0;
 
         const costRatio = Math.max(
-          0.18,
-          0.36 * (1 - warehouseDiscount - rdCostSaving - farmBaseSaving + crisisSurcharge - wasteReduction) * farmProtectionFactor
+          0.16,
+          0.36 * (1 - warehouseDiscount - rdCostSaving - farmBaseSaving - eliteMeatSaving + crisisSurcharge - wasteReduction) * farmProtectionFactor
         );
         let stepIngCost = Math.round(stepRevenue * costRatio);
 
@@ -767,6 +842,29 @@ export class BranchSystem {
         b.todayCustomers += customersServedNow;
         b.todayRevenue += stepRevenue;
         b.todayIngredientCost += stepIngCost;
+
+        // Şubeye özel saatlik grafik ve müşteri segment istatistiklerini güncelle
+        if (!b.hourlyStats || b.hourlyStats.length === 0) {
+          b.hourlyStats = this.createEmptyHourlyStats();
+        }
+        const hSlotIdx = Math.min(7, Math.max(0, Math.floor((state.time.minuteOfDay - 480) / 120)));
+        if (b.hourlyStats[hSlotIdx]) {
+          b.hourlyStats[hSlotIdx].revenue = Math.round(b.todayRevenue);
+          b.hourlyStats[hSlotIdx].cost = Math.round(b.todayIngredientCost);
+          b.hourlyStats[hSlotIdx].customers = b.todayCustomers;
+        }
+        if (!b.customerTypeStats) b.customerTypeStats = this.createEmptyCustomerTypeStats();
+        const segPool: CustomerType[] =
+          b.neighborhoodType === 'universite_mahallesi'
+            ? ['ogrenci', 'ogrenci', 'esnaf', 'aile']
+            : b.neighborhoodType === 'turistik_merkez'
+              ? ['turist', 'turist', 'aile', 'esnaf']
+              : b.neighborhoodType === 'aile_semti'
+                ? ['aile', 'aile', 'esnaf', 'ogrenci']
+                : ['isci', 'isci', 'esnaf', 'aile'];
+        const pickedSeg = segPool[Math.floor(Math.random() * segPool.length)];
+        b.customerTypeStats[pickedSeg] = (b.customerTypeStats[pickedSeg] || 0) + customersServedNow;
+
         state.quests.lifetimeCustomersServed = (state.quests.lifetimeCustomersServed || 0) + customersServedNow;
 
         if (b.isFranchise) {
@@ -843,8 +941,12 @@ export class BranchSystem {
       const regionalMgr = cm?.managers?.find((m) => m.level === 'bolge' && m.assignedId === regionName);
 
       const shopLevel = isActiveBranch ? state.shop.level : (b.snapshot?.shop?.level || 1);
-      const rent = Math.round(b.dailyRentBase * shopLevel * inf);
-      const tax = Math.round(b.todayRevenue * EXPANSION_CONFIG.corporateTaxRate);
+      const municipalRentMult = state.eliteNpcs?.['elite_belediye']?.hasActiveDeal ? 0.85 : 1.0;
+      const chamberTaxMult = state.eliteNpcs?.['elite_ticaret_odasi']?.hasActiveDeal ? 0.70 : 1.0;
+      const bankOverheadMult = state.eliteNpcs?.['elite_banka_gm']?.hasActiveDeal ? 0.88 : 1.0;
+
+      const rent = Math.round(b.dailyRentBase * shopLevel * inf * municipalRentMult);
+      const tax = Math.round(b.todayRevenue * EXPANSION_CONFIG.corporateTaxRate * chamberTaxMult);
 
       // Merkez Depo soğuk zincir indirimi
       const warehouseColdReduction = cm?.warehouse?.built ? cm.warehouse.coldChainReductionPct : 0;
@@ -872,6 +974,7 @@ export class BranchSystem {
       if (regionalMgr) {
         rawHoldingOverhead *= 1 - MANAGEMENT_CONFIG.regionalManagerOverheadDiscountPct;
       }
+      rawHoldingOverhead *= bankOverheadMult;
       const holdingOverhead = Math.round(rawHoldingOverhead);
 
       const activeStaffDailySalary = state.staff.reduce(
@@ -891,6 +994,44 @@ export class BranchSystem {
       const branchTotalExpense = b.todayIngredientCost + b.todayRentAndTax + b.todayLogisticsCost + b.todayStaffCost;
       b.todayNetProfit = b.todayRevenue - branchTotalExpense;
       b.totalCumulativeProfit += b.todayNetProfit;
+      b.totalRevenue = (b.totalRevenue || 0) + b.todayRevenue;
+      b.totalCustomersServed = (b.totalCustomersServed || 0) + b.todayCustomers;
+      b.bestDayRevenue = Math.max(b.bestDayRevenue || 0, Math.round(b.todayRevenue));
+      b.daysOpen = (b.daysOpen || 0) + 1;
+
+      if (!b.ledgerHistory) b.ledgerHistory = [];
+      b.ledgerHistory.push({
+        day: state.time.day,
+        dateLabel: `Yıl ${state.time.year} • ${state.time.season} • Gün ${state.time.day}`,
+        revenue: Math.round(b.todayRevenue),
+        ingredientCost: Math.round(b.todayIngredientCost),
+        operatingCost: Math.round(b.todayRentAndTax + b.todayLogisticsCost + b.todayStaffCost),
+        familyCost: 0,
+        investmentIncome: 0,
+        netProfit: Math.round(b.todayNetProfit),
+        customersServed: b.todayCustomers,
+        customersLost: isActiveBranch ? state.finance.todayStats.customersLost : 0,
+        inflationIndex: inf
+      });
+      if (b.ledgerHistory.length > 45) {
+        b.ledgerHistory.shift();
+      }
+
+      // 3+ şube olduğunda şube müdürü yerel mahalle esnaf ilişkilerini devralır ve otomatik yürütür
+      if (state.branches.length >= 3) {
+        if (branchMgr) {
+          const avgRel = Math.min(98, Math.round(58 + branchMgr.skill * 0.35 + (branchMgr.loyalty || 75) * 0.08));
+          b.managerGuildSummary = `👔 ${branchMgr.name} yerel esnafla ilişkileri yönetiyor (Mahalle Uyumu: %${avgRel})`;
+          if (b.localNpcs) {
+            for (const npcKey of Object.keys(b.localNpcs)) {
+              b.localNpcs[npcKey].relation = Math.min(100, Math.max(b.localNpcs[npcKey].relation, avgRel));
+              if (avgRel >= 72) b.localNpcs[npcKey].hasActiveDeal = true;
+            }
+          }
+        } else {
+          b.managerGuildSummary = `⚠️ Müdür atanmadı — yerel esnaf ilişkileri zayıflıyor`;
+        }
+      }
 
       if (isActiveBranch) {
         // Aktif şubenin baz kirası (rent) ve personel maaşı (staffCost) finishDay içinde zaten kesildi;
@@ -960,6 +1101,7 @@ export class BranchSystem {
       b.todayStaffCost = 0;
       b.todayNetProfit = 0;
       b.todayCustomers = 0;
+      b.hourlyStats = this.createEmptyHourlyStats();
     }
   }
 
@@ -1024,6 +1166,9 @@ export class BranchSystem {
     const defeatedName = branch.competitor.name;
     branch.competitor = undefined;
     branch.monopolyBonusEarned = true;
+    if (state.careerStats) {
+      state.careerStats.rivalsDefeated = (state.careerStats.rivalsDefeated || 0) + 1;
+    }
 
     const bonusRep = MANAGEMENT_CONFIG.competitorMonopolyRepBonus;
     branch.neighborhoodReputation = Math.min(100, branch.neighborhoodReputation + bonusRep);

@@ -3,13 +3,58 @@
 // ============================================================================
 
 import type { GameEngine } from '../core/GameEngine.ts';
-import type { Gender, FamilyStatus, DifficultyLevel } from '../types/index.ts';
+import type { Gender, FamilyStatus, DifficultyLevel, GameLengthMode } from '../types/index.ts';
 import { NEIGHBORHOOD_TYPES, STARTING_SCENARIOS, FAMILY_TEMPLATES } from '../data/scenarios.ts';
 import { TURKEY_PROVINCES } from '../data/turkey_map.ts';
 import { SaveManager } from '../core/SaveManager.ts';
 import { I18n } from '../core/i18n.ts';
 
+const RANDOM_MALE_NAMES = [
+  'Ahmet Usta', 'Mehmet Usta', 'Mustafa Usta', 'Kemal Usta', 'Hasan Usta',
+  'İbrahim Usta', 'Osman Usta', 'Yusuf Usta', 'Kadir Usta', 'Serkan Usta',
+  'Ömer Usta', 'Hakan Usta', 'Sinan Usta', 'Murat Usta', 'Emre Usta'
+];
+const RANDOM_FEMALE_NAMES = [
+  'Ayşe Usta', 'Fatma Usta', 'Zeynep Usta', 'Elif Usta', 'Hatice Usta',
+  'Merve Usta', 'Selin Usta', 'Derya Usta', 'Gülşen Usta', 'Esra Usta'
+];
+const RANDOM_SHOP_PREFIXES = [
+  'Meşhur Bereket', 'Öz Anadolu', 'Has Yaprak', 'Tarihi Ocakbaşı', 'Şahane Odun',
+  'Altın Şiş', 'Kardeşler', 'Usta Eli', 'Gönül Sofrası', 'Efsane Hatay', 'Padişah'
+];
+const RANDOM_SHOP_SUFFIXES = ['Döner', 'Yaprak Döner', 'Döner & İskender', 'Döner Evi', 'Dönercisi'];
+
 export class SetupModal {
+  public static generateRandomProfile(gameLength: GameLengthMode = 'normal') {
+    const gender: Gender = Math.random() < 0.72 ? 'erkek' : 'kadin';
+    const namePool = gender === 'erkek' ? RANDOM_MALE_NAMES : RANDOM_FEMALE_NAMES;
+    const playerName = namePool[Math.floor(Math.random() * namePool.length)];
+    const prefix = RANDOM_SHOP_PREFIXES[Math.floor(Math.random() * RANDOM_SHOP_PREFIXES.length)];
+    const suffix = RANDOM_SHOP_SUFFIXES[Math.floor(Math.random() * RANDOM_SHOP_SUFFIXES.length)];
+    const shopName = `${prefix} ${suffix}`;
+    const age = 20 + Math.floor(Math.random() * 29); // 20 - 48
+    const prov = TURKEY_PROVINCES[Math.floor(Math.random() * TURKEY_PROVINCES.length)];
+    const hood = NEIGHBORHOOD_TYPES[Math.floor(Math.random() * NEIGHBORHOOD_TYPES.length)];
+    const famKeys = Object.keys(FAMILY_TEMPLATES) as FamilyStatus[];
+    const familyStatus = famKeys[Math.floor(Math.random() * famKeys.length)];
+    const scenario = STARTING_SCENARIOS[Math.floor(Math.random() * STARTING_SCENARIOS.length)];
+    const diffs: DifficultyLevel[] = ['kolay', 'normal', 'zor'];
+    const difficulty = diffs[Math.floor(Math.random() * diffs.length)];
+
+    return {
+      playerName,
+      shopName,
+      age,
+      gender,
+      city: prov.name,
+      neighborhoodType: hood.id,
+      familyStatus,
+      scenarioId: scenario.id,
+      difficulty,
+      gameLength
+    };
+  }
+
   public static render(container: HTMLElement, engine: GameEngine, onComplete: () => void): void {
     const slots = SaveManager.getSlotsMeta().filter((s) => s.exists);
 
@@ -23,11 +68,25 @@ export class SetupModal {
                 Mahalle Esnafı, Aile ve Döner İmparatorluğu Simülasyonu
               </p>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <button id="btn-setup-lang" class="btn btn-outline btn-sm" style="font-weight:800;">
                 ${I18n.getLang() === 'en' ? '🇹🇷 Türkçe' : '🇬🇧 English'}
               </button>
               <span class="badge badge-warning">Yeni Oyun Kurulumu</span>
+            </div>
+          </div>
+
+          <!-- HIZLI BAŞLA & RASTGELE KARAKTER BARI -->
+          <div class="game-card" style="background:linear-gradient(135deg, rgba(56,211,159,0.12), rgba(245,199,107,0.12));border-color:var(--emerald);padding:12px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-weight:900;font-size:0.95rem;color:var(--emerald);">⚡ Hızlı Başla (Rastgele Karakter & Dükkan)</div>
+                <div style="font-size:0.78rem;color:var(--text-secondary);">Formla uğraşmadan rastgele bir usta, 81 ilden bir şehir ve senaryo ile anında ocağı yak!</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="btn-randomize-setup" class="btn btn-outline btn-sm">🎲 Rastgele Doldur</button>
+                <button id="btn-quick-start" class="btn btn-success btn-sm" style="font-weight:900;">⚡ Hızlı Başla</button>
+              </div>
             </div>
           </div>
 
@@ -87,6 +146,14 @@ export class SetupModal {
                 <option value="kolay">Kolay (Düşük Enflasyon, Bol Sermaye)</option>
                 <option value="normal" selected>Normal (Gerçekçi Türkiye Ekonomisi)</option>
                 <option value="zor">Zor (Yüksek Enflasyon & Sert Rekabet)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">📅 Oyun Uzunluğu (1 Yıl Kaç Gün?)</label>
+              <select id="setup-game-length" class="form-select">
+                <option value="hizli">⚡ Hızlı — 1 Yıl = 14 Gün (2 Hafta)</option>
+                <option value="normal" selected>⚖️ Normal — 1 Yıl = 30 Gün (Önerilen)</option>
+                <option value="uzun">🏛️ Uzun / Klasik — 1 Yıl = 120 Gün</option>
               </select>
             </div>
           </div>
@@ -209,6 +276,43 @@ export class SetupModal {
       });
     });
 
+    // Rastgele Doldur butonu
+    container.querySelector('#btn-randomize-setup')?.addEventListener('click', () => {
+      const lengthSel = container.querySelector('#setup-game-length') as HTMLSelectElement;
+      const gl = ((lengthSel?.value || 'normal') as GameLengthMode);
+      const prof = this.generateRandomProfile(gl);
+      (container.querySelector('#setup-name') as HTMLInputElement).value = prof.playerName;
+      (container.querySelector('#setup-shop') as HTMLInputElement).value = prof.shopName;
+      (container.querySelector('#setup-age') as HTMLInputElement).value = String(prof.age);
+      (container.querySelector('#setup-gender') as HTMLSelectElement).value = prof.gender;
+      (container.querySelector('#setup-city') as HTMLSelectElement).value = prof.city;
+      (container.querySelector('#setup-diff') as HTMLSelectElement).value = prof.difficulty;
+      if (hoodSelect) {
+        hoodSelect.value = prof.neighborhoodType;
+        hoodSelect.dispatchEvent(new Event('change'));
+      }
+      if (famSelect) {
+        famSelect.value = prof.familyStatus;
+        famSelect.dispatchEvent(new Event('change'));
+      }
+      chosenScenarioId = prof.scenarioId;
+      container.querySelectorAll('.scenario-choice').forEach((c) => {
+        const el = c as HTMLElement;
+        const isChosen = el.getAttribute('data-scenario') === chosenScenarioId;
+        el.style.borderColor = isChosen ? 'var(--accent-secondary)' : 'var(--border-color)';
+        el.style.background = isChosen ? 'var(--accent-soft)' : 'var(--bg-card)';
+      });
+    });
+
+    // Hızlı Başla (Rastgele Karakterle Anında Oyuna Gir)
+    container.querySelector('#btn-quick-start')?.addEventListener('click', () => {
+      const lengthSel = container.querySelector('#setup-game-length') as HTMLSelectElement;
+      const gl = ((lengthSel?.value || 'normal') as GameLengthMode);
+      const prof = this.generateRandomProfile(gl);
+      engine.startNewGame(prof);
+      onComplete();
+    });
+
     // Oyunu Başlat
     const startBtn = container.querySelector('#btn-start-game');
     startBtn?.addEventListener('click', () => {
@@ -218,6 +322,7 @@ export class SetupModal {
       const gender = ((container.querySelector('#setup-gender') as HTMLSelectElement)?.value || 'erkek') as Gender;
       const city = (container.querySelector('#setup-city') as HTMLSelectElement)?.value || 'İstanbul';
       const difficulty = ((container.querySelector('#setup-diff') as HTMLSelectElement)?.value || 'normal') as DifficultyLevel;
+      const gameLength = ((container.querySelector('#setup-game-length') as HTMLSelectElement)?.value || 'normal') as GameLengthMode;
       const neighborhoodType = hoodSelect?.value || NEIGHBORHOOD_TYPES[0].id;
       const familyStatus = (famSelect?.value || 'evli_cocuklu') as FamilyStatus;
 
@@ -230,7 +335,8 @@ export class SetupModal {
         neighborhoodType,
         familyStatus,
         scenarioId: chosenScenarioId,
-        difficulty
+        difficulty,
+        gameLength
       });
       onComplete();
     });

@@ -37,7 +37,10 @@ export class FamilyTab {
               Dükkan ile ev arasındaki zaman dengesini koruyun. Yıllar geçtikçe büyüyen çocuklarınız dükkanda çalışabilir ve işi devralabilir!
             </p>
           </div>
-          <span class="badge badge-info">Usta Yaşı: ${st.player.age} • Yıl ${st.time.year} • 🤝 Aile Uyumu: %${st.family.familyHarmony ?? st.family.avgHappiness ?? 84}</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="badge badge-info">Usta Yaşı: ${st.player.age} • Yıl ${st.time.year} • 🤝 Aile Uyumu: %${st.family.familyHarmony ?? st.family.avgHappiness ?? 84}</span>
+            <button class="btn btn-primary btn-sm" id="btn-family-life-summary">📜 Hayat Özeti Kartı</button>
+          </div>
         </div>
 
         <div class="dashboard-2col">
@@ -117,6 +120,10 @@ export class FamilyTab {
         }
       </div>
     `;
+
+    container.querySelector('#btn-family-life-summary')?.addEventListener('click', () => {
+      ui.openLifeSummaryModal();
+    });
 
     container.querySelector('#rng-family-time')?.addEventListener('change', (e) => {
       st.player.familyTimeRatio = Number((e.target as HTMLInputElement).value);

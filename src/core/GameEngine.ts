@@ -7,6 +7,7 @@ import type {
   Gender,
   FamilyStatus,
   DifficultyLevel,
+  GameLengthMode,
   DayPhase,
   Season,
   CustomerType,
@@ -18,7 +19,7 @@ import { NEIGHBORHOOD_TYPES, STARTING_SCENARIOS, FAMILY_TEMPLATES } from '../dat
 import { INGREDIENTS, SUPPLIER_TIERS } from '../data/ingredients.ts';
 import { RECIPES } from '../data/recipes.ts';
 import { FURNITURE_CATALOG, WALL_STYLES, FLOOR_STYLES, SHOP_UPGRADES } from '../data/furniture.ts';
-import { STREET_NPCS } from '../data/npcs.ts';
+import { STREET_NPCS, ELITE_NPCS, createInitialNpcStateMap } from '../data/npcs.ts';
 import { RANDOM_EVENTS, SPECIAL_CALENDAR_DAYS, REVIEW_TEMPLATES } from '../data/events.ts';
 import { ACHIEVEMENTS, INVESTMENT_CATALOG, LOAN_PACKAGES } from '../data/achievements.ts';
 import { ReputationSystem } from './ReputationSystem.ts';
@@ -278,7 +279,9 @@ export class GameEngine {
         season: 'İlkbahar',
         minuteOfDay: 480,
         speed: 1,
-        phase: 'sabah_hazirlik'
+        phase: 'sabah_hazirlik',
+        gameLength: 'normal',
+        daysPerYear: 30
       },
       finance: {
         cash: 45000,
@@ -362,7 +365,19 @@ export class GameEngine {
       menu: menu,
       staff: [],
       npcs: npcs,
+      eliteNpcs: createInitialNpcStateMap(ELITE_NPCS, 52, 3),
       streetFeed: this.createInitialStreetFeed(),
+      eliteFeed: [
+        {
+          id: 'ef_init_1',
+          timeLabel: '09:00',
+          speaker: 'Türkiye Ticaret & Franchise Konseyi',
+          role: 'Üst Düzey İş Konseyi',
+          text: '3 ve üzeri şubeye ulaştığınızda mahalle esnafı ilişkilerini şube müdürleriniz devralır; siz belediye, AVM holdingleri, bankalar ve ulusal medya ile masaya oturursunuz.',
+          impactLabel: 'Üst Düzey Konsey',
+          tone: 'info'
+        }
+      ],
       reviews: [
         {
           id: 'rev_1',
@@ -383,6 +398,14 @@ export class GameEngine {
       ],
       unlockedAchievements: [],
       storyLog: [],
+      careerStats: {
+        rivalsDefeated: 0,
+        totalRevenueEarned: 0,
+        totalProfitEarned: 0,
+        peakCash: 45000,
+        homegrownManagersCount: 0,
+        retired: false
+      },
       activeBranchId: 'branch_hq',
       branches: [],
       reputation: {
@@ -406,6 +429,12 @@ export class GameEngine {
     };
   }
 
+  public static getDaysPerYearForMode(mode: GameLengthMode): number {
+    if (mode === 'hizli') return 14;
+    if (mode === 'uzun') return 120;
+    return 30;
+  }
+
   public startNewGame(config: {
     playerName: string;
     shopName: string;
@@ -416,13 +445,18 @@ export class GameEngine {
     familyStatus: FamilyStatus;
     scenarioId: string;
     difficulty: DifficultyLevel;
+    gameLength?: GameLengthMode;
   }): void {
     const fresh = this.createBlankState();
     const scenario = STARTING_SCENARIOS.find((s) => s.id === config.scenarioId) || STARTING_SCENARIOS[0];
     const famTemplate = FAMILY_TEMPLATES[config.familyStatus] || FAMILY_TEMPLATES.evli_cocuklu;
+    const gameLength: GameLengthMode = config.gameLength || 'normal';
+    const daysPerYear = GameEngine.getDaysPerYearForMode(gameLength);
 
     fresh.initialized = true;
     fresh.difficulty = config.difficulty;
+    fresh.time.gameLength = gameLength;
+    fresh.time.daysPerYear = daysPerYear;
     fresh.player = {
       name: config.playerName.trim() || 'Ahmet Usta',
       age: config.age || 32,
@@ -696,6 +730,9 @@ export class GameEngine {
     if (def.category === 'et' && this.state.npcs['kasap_hasan']?.hasActiveDeal) {
       discountMult *= 0.82;
     }
+    if (def.category === 'et' && this.state.eliteNpcs?.['elite_et_kombina']?.hasActiveDeal) {
+      discountMult *= 0.85;
+    }
     if (def.category === 'unlu' && this.state.npcs['firinci_ayse']?.hasActiveDeal) {
       discountMult *= 0.80;
     }
@@ -796,6 +833,9 @@ export class GameEngine {
     const menuFitMult = 0.55 + (this.getNeighborhoodMenuFitScore() / 100) * 0.65;
     const eventTrafficMult = Math.max(0.35, this.state.shop.trafficMultiplier || 1.0);
     const socialBoost = this.state.npcs['kafe_berkay']?.hasActiveDeal ? 1.12 : 1.0;
+    const eliteTrafficBoost =
+      (this.state.eliteNpcs?.['elite_medya']?.hasActiveDeal ? 1.10 : 1.0) *
+      (this.state.eliteNpcs?.['elite_avm_ceo']?.hasActiveDeal ? 1.08 : 1.0);
     const gastronomyStarMult = this.state.chainManagement?.gastronomyStarAwarded
       ? 1 + MANAGEMENT_CONFIG.gastronomyStarTrafficBoostPct
       : 1.0;
@@ -822,6 +862,7 @@ export class GameEngine {
       menuFitMult *
       eventTrafficMult *
       socialBoost *
+      eliteTrafficBoost *
       gastronomyStarMult *
       competitorMult *
       familyHarmonyMult;
@@ -1117,7 +1158,8 @@ export class GameEngine {
     const activeBranch = st.branches?.find((b) => b.id === st.activeBranchId);
     const hood = NEIGHBORHOOD_TYPES.find((n) => n.id === st.player.neighborhoodType) || NEIGHBORHOOD_TYPES[0];
     const activeRentBase = activeBranch ? activeBranch.dailyRentBase : Math.round(450 * hood.rentMultiplier);
-    const baseDailyShopRent = Math.round(activeRentBase * st.shop.level * st.finance.inflationIndex);
+    const municipalRentMult = st.eliteNpcs?.['elite_belediye']?.hasActiveDeal ? 0.85 : 1.0;
+    const baseDailyShopRent = Math.round(activeRentBase * st.shop.level * st.finance.inflationIndex * municipalRentMult);
 
     let upkeepCost = 0;
     for (const placed of st.shop.placedItems) {
@@ -1212,6 +1254,22 @@ export class GameEngine {
       }
     }
 
+    // Üst Sınıf / Holding Konseyi ortaklık kâr payları ve banka hazine bonusu
+    if (st.eliteNpcs) {
+      for (const enpc of ELITE_NPCS) {
+        const ens = st.eliteNpcs[enpc.id];
+        if (ens && ens.partnerShare > 0 && enpc.dailyDividendBase > 0) {
+          const shareFactor = ens.partnerShare / 100;
+          const dividend = Math.round(enpc.dailyDividendBase * st.finance.inflationIndex * shareFactor);
+          dailyInvestIncome += dividend;
+        }
+        if (ens) ens.talkedToday = false;
+      }
+      if (st.eliteNpcs['elite_banka_gm']?.hasActiveDeal && dailyInvestIncome > 0) {
+        dailyInvestIncome = Math.round(dailyInvestIncome * 1.25);
+      }
+    }
+
     st.finance.cash += dailyInvestIncome;
     st.finance.todayStats.investmentIncome = dailyInvestIncome;
 
@@ -1270,6 +1328,20 @@ export class GameEngine {
       st.finance.ledgerHistory.shift();
     }
 
+    // Kariyer & Hayat Özeti istatistiklerini güncelle
+    if (!st.careerStats) {
+      st.careerStats = {
+        rivalsDefeated: 0,
+        totalRevenueEarned: 0,
+        totalProfitEarned: 0,
+        peakCash: Math.max(0, st.finance.cash),
+        homegrownManagersCount: 0
+      };
+    }
+    st.careerStats.totalRevenueEarned += entry.revenue;
+    st.careerStats.totalProfitEarned += entry.netProfit;
+    st.careerStats.peakCash = Math.max(st.careerStats.peakCash || 0, Math.round(st.finance.cash));
+
     this.checkAchievements();
 
     st.time.day += 1;
@@ -1283,18 +1355,21 @@ export class GameEngine {
     st.shop.trafficMultiplier = 1.0;
     st.shop.trafficReason = 'Normal Sokak Akışı (%100)';
 
-    if (st.time.day % 10 === 0) {
+    const daysPerYear = st.time.daysPerYear || 30;
+    const inflationInterval = Math.max(3, Math.round(daysPerYear / 12));
+    if (st.time.day % inflationInterval === 0) {
       const stepInflation = st.finance.monthlyInflationRate / 3;
       st.finance.inflationIndex = Math.round(st.finance.inflationIndex * (1 + stepInflation) * 1000) / 1000;
       st.finance.goldPrice = Math.round(3000 * st.finance.inflationIndex);
       st.finance.usdPrice = Math.round(35 * st.finance.inflationIndex * 10) / 10;
     }
 
-    if ((st.time.day - 1) % 30 === 0 && st.time.day > 1) {
-      const seasons: Season[] = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'];
-      const seasonIdx = Math.floor(((st.time.day - 1) / 30) % 4);
-      st.time.season = seasons[seasonIdx];
-
+    // Dinamik Mevsim Geçişi (Hızlı: 14g/yıl, Normal: 30g/yıl, Uzun: 120g/yıl uyumlu)
+    const seasons: Season[] = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'];
+    const dayInYear = (st.time.day - 1) % daysPerYear;
+    const nextSeason = seasons[Math.min(3, Math.floor((dayInYear / daysPerYear) * 4))];
+    if (nextSeason !== st.time.season) {
+      st.time.season = nextSeason;
       bus.emit('toast:show', {
         title: `Yeni Mevsim: ${st.time.season} & Enflasyon Güncellemesi`,
         text: `Enflasyon Endeksi x${st.finance.inflationIndex.toFixed(2)} oldu. Menü fiyatlarınızı kontrol edin!`,
@@ -1302,7 +1377,8 @@ export class GameEngine {
       });
     }
 
-    if ((st.time.day - 1) % 120 === 0 && st.time.day > 1) {
+    // Dinamik Yıl Geçişi (Varsayılan Normal: 30 gün, Hızlı: 14 gün, Uzun: 120 gün)
+    if ((st.time.day - 1) % daysPerYear === 0 && st.time.day > 1) {
       st.time.year += 1;
       st.player.age += 1;
       for (const fm of st.family.members) {
@@ -1317,6 +1393,11 @@ export class GameEngine {
         day: st.time.day,
         title: `${st.time.year}. Yıla Girildi!`,
         text: `${st.player.name} artık ${st.player.age} yaşında. Aile büyümeye ve dükkan kök salmaya devam ediyor.`
+      });
+      bus.emit('toast:show', {
+        title: `🎂 Yeni Yıl: ${st.time.year}. Yıl (${st.player.age} Yaş)`,
+        text: `1 yıl (${daysPerYear} gün) tamamlandı! Aileniz ve işletmeniz bir yaş daha olgunlaştı.`,
+        type: 'info'
       });
     }
 

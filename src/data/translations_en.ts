@@ -489,5 +489,21 @@ export const EN_PHRASE_PAIRS: Array<[string, string]> = [
   ['👑 BAŞ USTA', '👑 HEAD CHEF'],
   ['🔪 KALFA', '🔪 JOURNEYMAN'],
   ['🧹 ÇIRAK', '🧹 APPRENTICE'],
-  ['🤝 Aile Uyumu:', '🤝 Family Harmony:']
+  ['🤝 Aile Uyumu:', '🤝 Family Harmony:'],
+  ['⚡ Hızlı Başla (Rastgele Karakter & Dükkan)', '⚡ Quick Start (Random Chef & Shop)'],
+  ['🎲 Rastgele Doldur', '🎲 Randomize'],
+  ['⚡ Hızlı Başla', '⚡ Quick Start'],
+  ['📅 Oyun Uzunluğu (1 Yıl Kaç Gün?)', '📅 Game Length (Days per Year)'],
+  ['⚡ Hızlı — 1 Yıl = 14 Gün (2 Hafta)', '⚡ Fast — 1 Year = 14 Days (2 Weeks)'],
+  ['⚖️ Normal — 1 Yıl = 30 Gün (Önerilen)', '⚖️ Normal — 1 Year = 30 Days (Recommended)'],
+  ['🏛️ Uzun / Klasik — 1 Yıl = 120 Gün', '🏛️ Long / Classic — 1 Year = 120 Days'],
+  ['Üst Konsey', 'Executive Council'],
+  ['📊 İstatistik', '📊 Stats'],
+  ['📜 Paylaşılabilir Hayat Özeti Kartı', '📜 Shareable Life Summary Card'],
+  ['🖼️ Kartı PNG Olarak İndir', '🖼️ Download Card as PNG'],
+  ['📤 Paylaş / Özeti Kopyala', '📤 Share / Copy Summary'],
+  ['👑 Emekli Ol & Yeni Kariyer', '👑 Retire & New Career'],
+  ['💬 Geri Bildirim & Hata Bildirimi', '💬 Feedback & Bug Report'],
+  ['💬 Geri Bildirim Formunu Aç', '💬 Open Feedback Form'],
+  ['Fikrini Paylaş veya Hata Bildir', 'Share Your Idea or Report a Bug']
 ];

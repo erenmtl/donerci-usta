@@ -21,6 +21,7 @@ import { BranchSystem } from '../../core/BranchSystem.ts';
 import { ManagementSystem } from '../../core/ManagementSystem.ts';
 import { MANAGEMENT_CONFIG } from '../../data/management.ts';
 import { MapRenderer } from '../../render/MapRenderer.ts';
+import { LedgerTab } from './LedgerTab.ts';
 
 export class MapTab {
   public static render(ui: UIManager, container: HTMLElement): void {
@@ -380,9 +381,12 @@ export class MapTab {
                       </span>
                     </div>
 
-                    <div style="display:flex;gap:6px;">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
                       <button class="btn ${isActive ? 'btn-success' : 'btn-primary'} btn-sm" data-switch-branch="${b.id}">
                         ${isActive ? '✓ Yönetiliyor' : '🎛️ Yönet'}
+                      </button>
+                      <button class="btn btn-outline btn-sm" data-branch-stats="${b.id}" title="Bu şubenin özel grafik ve istatistiklerini incele">
+                        📊 İstatistik
                       </button>
                       ${
                         !b.isHeadquarters
@@ -522,6 +526,19 @@ export class MapTab {
           BranchSystem.switchActiveBranch(st, bId);
           ui.activeTab = 'dukkan';
           ui.renderMainShell();
+        }
+      });
+    });
+
+    // Şube bazlı detaylı istatistiklere git
+    container.querySelectorAll('[data-branch-stats]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bId = (btn as HTMLElement).getAttribute('data-branch-stats');
+        if (bId) {
+          LedgerTab.selectedBranchScope = bId;
+          ui.activeTab = 'defter';
+          ui.updateNavHighlight();
+          ui.renderActiveTab(false);
         }
       });
     });
