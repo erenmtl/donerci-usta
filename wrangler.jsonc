@@ -1,5 +1,4 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "donerci-usta",
   "compatibility_date": "2026-12-06",
   "assets": {
