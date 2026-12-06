@@ -570,72 +570,164 @@ svg .chart-point-dot:hover {
   stroke-width: 3.5px;
 }
 
+/* DÜKKAN ARAÇ ÇUBUĞU & HIZLI AKSİYONLAR */
+.shop-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.shop-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shop-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
 /* ==========================================================================
    MOBİL CİHAZ BİLEŞEN UYUMLULUĞU (<= 768px)
    ========================================================================== */
 @media (max-width: 980px) {
   .exec-row {
-    grid-template-columns: 1fr auto;
-    gap: 8px 12px;
-    padding: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 13px;
   }
 
   .exec-row-entity {
-    grid-column: 1 / 2;
+    grid-column: 1 / -1;
   }
 
-  .exec-big-pct {
-    grid-column: 2 / 3;
-    text-align: right;
-    font-size: 1.05rem;
+  .exec-entity-title {
+    white-space: normal;
+    line-height: 1.3;
   }
 
   .exec-entity-sub {
     white-space: normal;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
+  }
+
+  .exec-big-pct {
+    grid-column: 1 / -1;
+    text-align: left;
+    font-size: 0.94rem;
+    padding: 5px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    justify-self: start;
+  }
+
+  .exec-metric-col {
+    background: var(--bg-input);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 7px 10px;
+    min-width: 0;
+  }
+
+  .exec-row > div:has(.exec-dual-bar) {
+    display: none;
+  }
+
+  .exec-row > button,
+  .exec-row > .btn,
+  .exec-row > .badge,
+  .exec-row > div:last-child:not(.exec-metric-col) {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 }
 
 @media (max-width: 768px) {
+  .shop-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .shop-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .shop-quick-actions .btn {
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    min-height: 40px;
+  }
+
+  .shop-status-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    margin-bottom: 12px;
+  }
+
+  .shop-status-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shop-status-strip .badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   .section-title h2 {
-    font-size: 1.06rem;
+    font-size: 1.04rem;
     line-height: 1.3;
   }
 
   .card-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: 1fr !important;
+    gap: 12px;
   }
 
   .game-card {
-    padding: 12px 13px;
-    gap: 10px;
+    padding: 14px;
+    gap: 12px;
   }
 
   .card-title {
     font-size: 0.96rem;
-    line-height: 1.3;
+    line-height: 1.32;
     overflow-wrap: anywhere;
   }
 
   .card-subtitle {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
 
   .badge {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     white-space: normal;
     text-align: left;
-    line-height: 1.25;
+    line-height: 1.28;
   }
 
   .btn {
     font-size: 0.82rem;
-    min-height: 38px;
+    min-height: 40px;
     white-space: normal;
     text-align: center;
     line-height: 1.25;
@@ -643,8 +735,8 @@ svg .chart-point-dot:hover {
 
   .btn-sm {
     font-size: 0.77rem;
-    min-height: 35px;
-    padding: 6px 11px;
+    min-height: 37px;
+    padding: 7px 11px;
   }
 
   .sub-tabs {
@@ -654,6 +746,8 @@ svg .chart-point-dot:hover {
     scrollbar-width: none;
     width: 100%;
     border-radius: 12px;
+    padding: 5px;
+    gap: 5px;
   }
 
   .sub-tabs::-webkit-scrollbar {
@@ -661,9 +755,23 @@ svg .chart-point-dot:hover {
   }
 
   .sub-tab-btn {
-    padding: 7px 13px;
+    padding: 8px 13px;
     font-size: 0.8rem;
     flex-shrink: 0;
+  }
+
+  .exec-row-list {
+    gap: 12px;
+  }
+
+  .exec-row > div:last-child:not(.exec-metric-col) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .exec-row > div:last-child:not(.exec-metric-col) > .btn {
+    flex: 1 1 auto;
   }
 
   .menu-margin-row {
@@ -772,9 +880,19 @@ svg .chart-point-dot:hover {
     max-width: 300px !important;
   }
 
+  .shop-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .shop-quick-actions {
+    display: flex;
+    width: auto;
+  }
+
   .exec-row {
-    grid-template-columns: 1.4fr auto auto auto;
-    gap: 6px 10px;
-    padding: 9px 11px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
   }
 }

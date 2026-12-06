@@ -45,6 +45,7 @@ interface NavTabItem {
   id: TabId;
   icon: string;
   label: string;
+  shortLabel: string;
   badge?: string | number;
 }
 
@@ -189,7 +190,7 @@ export class UIManager {
         <div class="time-cluster">
           <div class="clock-box">
             <span class="clock-date" id="top-date">📅 Gün ${st.time.day} • ${st.time.season} (Yıl ${st.time.year})</span>
-            <span class="clock-time" id="top-clock">${this.formatClock(st.time.minuteOfDay)} • ${this.getPhaseLabel(st.time.phase)}</span>
+            <span class="clock-time" id="top-clock"><span class="clock-hm">${this.formatClock(st.time.minuteOfDay)}</span><span class="clock-phase"> • ${this.getPhaseLabel(st.time.phase)}</span></span>
           </div>
           <div class="speed-controls">
             <button class="speed-btn ${st.time.speed === 0 ? 'active' : ''}" data-speed="0" title="Duraklat">⏸</button>
@@ -197,10 +198,10 @@ export class UIManager {
             <button class="speed-btn ${st.time.speed === 2 ? 'active' : ''}" data-speed="2">2x</button>
             <button class="speed-btn ${st.time.speed === 4 ? 'active' : ''}" data-speed="4">4x</button>
           </div>
-          <button class="speed-btn" id="btn-life-summary" title="Paylaşılabilir Hayat Özeti Kartı">📜</button>
-          <button class="speed-btn" id="btn-feedback" title="Geri Bildirim Gönder">💬</button>
-          <button class="speed-btn" id="btn-lang-toggle" title="Dil Değiştir / Switch Language" style="font-weight:800;padding:0 10px;">${I18n.getLang() === 'en' ? '🇬🇧 EN' : '🇹🇷 TR'}</button>
-          <button class="speed-btn" id="btn-theme-toggle" title="Tema Değiştir">${st.theme === 'dark' ? '☀️' : '🌙'}</button>
+          <button class="speed-btn desktop-util-btn" id="btn-life-summary" title="Paylaşılabilir Hayat Özeti Kartı">📜</button>
+          <button class="speed-btn desktop-util-btn" id="btn-feedback" title="Geri Bildirim Gönder">💬</button>
+          <button class="speed-btn desktop-util-btn" id="btn-lang-toggle" title="Dil Değiştir / Switch Language" style="font-weight:800;padding:0 10px;">${I18n.getLang() === 'en' ? '🇬🇧 EN' : '🇹🇷 TR'}</button>
+          <button class="speed-btn desktop-util-btn" id="btn-theme-toggle" title="Tema Değiştir">${st.theme === 'dark' ? '☀️' : '🌙'}</button>
         </div>
       </header>
 
@@ -210,6 +211,10 @@ export class UIManager {
         </nav>
 
         <main class="content-area" id="main-content"></main>
+
+        <nav class="mobile-dock" id="mobile-dock">
+          ${this.renderMobileDock()}
+        </nav>
       </div>
 
       <div class="toast-container" id="toast-container"></div>
@@ -308,7 +313,7 @@ export class UIManager {
     });
   }
 
-  private renderNavButtons(): string {
+  private getNavTabs(): NavTabItem[] {
     const st = this.engine.state;
     const lowStockCount = Object.values(st.inventory).filter((i) => i.amount < 30).length;
     const completedQuestsCount = st.quests?.completedQuestIds?.length || 0;
@@ -317,36 +322,41 @@ export class UIManager {
       (st.chainManagement?.pendingDecisions?.length || 0) +
       ManagementSystem.getTroubledBranchAlerts(st).length;
 
-    const tabs: NavTabItem[] = [
-      { id: 'dukkan', icon: '📊', label: 'Dükkan & Operasyon' },
+    return [
+      { id: 'dukkan', icon: '📊', label: 'Dükkan & Operasyon', shortLabel: 'Dükkan' },
       {
         id: 'genel_merkez',
         icon: '🏢',
         label: 'Genel Merkez',
+        shortLabel: 'Merkez',
         badge: hqAlertCount > 0 ? `${hqAlertCount} !` : st.chainManagement?.tier?.toUpperCase() || 'USTA'
       },
-      { id: 'harita', icon: '🗺️', label: 'Harita & Şubeler', badge: `${st.branches?.length || 1} Şube` },
+      { id: 'harita', icon: '🗺️', label: 'Harita & Şubeler', shortLabel: 'Harita', badge: `${st.branches?.length || 1} Şube` },
       {
         id: 'gorevler',
         icon: '🎯',
         label: 'Görevler & Yetki',
+        shortLabel: 'Görevler',
         badge: completedQuestsCount >= totalQuestsCount ? '✓' : `${completedQuestsCount}/${totalQuestsCount}`
       },
       {
         id: 'sokak',
         icon: (st.branches?.length || 1) >= 3 ? '🏛️' : '🤝',
-        label: (st.branches?.length || 1) >= 3 ? 'Üst Konsey' : 'Esnaf & Mahalle'
+        label: (st.branches?.length || 1) >= 3 ? 'Üst Konsey' : 'Esnaf & Mahalle',
+        shortLabel: (st.branches?.length || 1) >= 3 ? 'Konsey' : 'Esnaf'
       },
-      { id: 'menu', icon: '🌯', label: 'Menü & Sosyal Çevre' },
-      { id: 'depo', icon: '📦', label: 'Depo & Tedarik', badge: lowStockCount > 0 ? lowStockCount : undefined },
-      { id: 'personel', icon: '👨‍🍳', label: 'Personel & Paket', badge: st.staff.length || undefined },
-      { id: 'aile', icon: '🏠', label: 'Aile & Miras' },
-      { id: 'yatirim', icon: '💼', label: 'Yatırım & Banka' },
-      { id: 'defter', icon: '📈', label: 'Defter & Analiz' },
-      { id: 'ayarlar', icon: '⚙️', label: 'Kayıt & Ayarlar' }
+      { id: 'menu', icon: '🌯', label: 'Menü & Sosyal Çevre', shortLabel: 'Menü' },
+      { id: 'depo', icon: '📦', label: 'Depo & Tedarik', shortLabel: 'Depo', badge: lowStockCount > 0 ? lowStockCount : undefined },
+      { id: 'personel', icon: '👨‍🍳', label: 'Personel & Paket', shortLabel: 'Personel', badge: st.staff.length || undefined },
+      { id: 'aile', icon: '🏠', label: 'Aile & Miras', shortLabel: 'Aile' },
+      { id: 'yatirim', icon: '💼', label: 'Yatırım & Banka', shortLabel: 'Finans' },
+      { id: 'defter', icon: '📈', label: 'Defter & Analiz', shortLabel: 'Defter' },
+      { id: 'ayarlar', icon: '⚙️', label: 'Kayıt & Ayarlar', shortLabel: 'Ayarlar' }
     ];
+  }
 
-    return tabs
+  private renderNavButtons(): string {
+    return this.getNavTabs()
       .map(
         (t) => `
       <button class="nav-btn ${this.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">
@@ -359,6 +369,131 @@ export class UIManager {
     `
       )
       .join('');
+  }
+
+  private renderMobileDock(): string {
+    const st = this.engine.state;
+    const lowStockCount = Object.values(st.inventory).filter((i) => i.amount < 30).length;
+    const hqAlertCount =
+      (st.chainManagement?.pendingDecisions?.length || 0) +
+      ManagementSystem.getTroubledBranchAlerts(st).length;
+
+    const primaryIds: TabId[] = ['dukkan', 'menu', 'depo', 'harita'];
+    const isOtherActive = !primaryIds.includes(this.activeTab);
+    const allTabs = this.getNavTabs();
+    const activeOther = isOtherActive ? allTabs.find((t) => t.id === this.activeTab) : null;
+
+    const dockItems = [
+      { id: 'dukkan' as TabId, icon: '📊', label: 'Dükkan', badge: undefined as string | number | undefined },
+      { id: 'menu' as TabId, icon: '🌯', label: 'Menü', badge: undefined as string | number | undefined },
+      { id: 'depo' as TabId, icon: '📦', label: 'Depo', badge: lowStockCount > 0 ? lowStockCount : undefined },
+      { id: 'harita' as TabId, icon: '🗺️', label: 'Harita', badge: st.branches.length > 1 ? st.branches.length : undefined }
+    ];
+
+    return `
+      ${dockItems
+        .map(
+          (item) => `
+        <button class="mobile-dock-btn ${this.activeTab === item.id ? 'active' : ''}" data-tab="${item.id}">
+          <span class="mobile-dock-icon">${item.icon}</span>
+          <span class="mobile-dock-label">${item.label}</span>
+          ${item.badge !== undefined ? `<span class="mobile-dock-badge">${item.badge}</span>` : ''}
+        </button>
+      `
+        )
+        .join('')}
+      <button class="mobile-dock-btn ${isOtherActive ? 'active' : ''}" id="btn-mobile-drawer">
+        <span class="mobile-dock-icon">${activeOther ? activeOther.icon : '☰'}</span>
+        <span class="mobile-dock-label">${activeOther ? activeOther.shortLabel : 'Tümü'}</span>
+        ${hqAlertCount > 0 ? `<span class="mobile-dock-badge">${hqAlertCount}!</span>` : ''}
+      </button>
+    `;
+  }
+
+  private openMobileNavDrawer(): void {
+    const layer = this.root.querySelector('#modal-layer') as HTMLElement;
+    if (!layer) return;
+    const st = this.engine.state;
+    const tabs = this.getNavTabs();
+
+    layer.innerHTML = `
+      <div class="modal-backdrop mobile-sheet-backdrop" id="mobile-drawer-backdrop">
+        <div class="modal-box mobile-sheet-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-weight:900;font-size:1.05rem;color:var(--accent-secondary);">☰ Tüm Menüler</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">📅 Gün ${st.time.day} • ${st.time.season} (Yıl ${st.time.year})</div>
+            </div>
+            <button class="btn btn-sm" id="btn-close-mobile-drawer">✖ Kapat</button>
+          </div>
+
+          <div class="mobile-drawer-grid">
+            ${tabs
+              .map(
+                (t) => `
+              <button class="mobile-drawer-tile ${this.activeTab === t.id ? 'active' : ''}" data-drawer-tab="${t.id}">
+                <span class="mobile-drawer-icon">${t.icon}</span>
+                <span class="mobile-drawer-name">${t.shortLabel}</span>
+                ${t.badge !== undefined ? `<span class="mobile-drawer-badge">${t.badge}</span>` : ''}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+
+          <div class="mobile-drawer-utils">
+            <button class="btn btn-outline btn-sm" id="mob-util-summary">📜 Hayat Özeti</button>
+            <button class="btn btn-outline btn-sm" id="mob-util-feedback">💬 Geri Bildirim</button>
+            <button class="btn btn-outline btn-sm" id="mob-util-lang">${I18n.getLang() === 'en' ? '🇹🇷 Türkçe' : '🇬🇧 English'}</button>
+            <button class="btn btn-outline btn-sm" id="mob-util-theme">${st.theme === 'dark' ? '☀️ Açık Tema' : '🌙 Koyu Tema'}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    I18n.translateDOM(layer);
+
+    const close = () => {
+      layer.innerHTML = '';
+    };
+    layer.querySelector('#btn-close-mobile-drawer')?.addEventListener('click', close);
+    layer.querySelector('#mobile-drawer-backdrop')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'mobile-drawer-backdrop') close();
+    });
+
+    layer.querySelectorAll('[data-drawer-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = (btn as HTMLElement).getAttribute('data-drawer-tab') as TabId;
+        close();
+        if (tab && tab !== this.activeTab) {
+          this.activeTab = tab;
+          this.updateTopBarLive();
+          this.updateNavHighlight();
+          this.renderActiveTab(false);
+        }
+      });
+    });
+
+    layer.querySelector('#mob-util-summary')?.addEventListener('click', () => {
+      close();
+      this.openLifeSummaryModal();
+    });
+    layer.querySelector('#mob-util-feedback')?.addEventListener('click', () => {
+      close();
+      this.openFeedbackModal();
+    });
+    layer.querySelector('#mob-util-lang')?.addEventListener('click', () => {
+      close();
+      I18n.toggleLang();
+      this.renderMainShell();
+    });
+    layer.querySelector('#mob-util-theme')?.addEventListener('click', () => {
+      this.engine.state.theme = this.engine.state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', this.engine.state.theme);
+      SaveManager.saveAuto(this.engine.state);
+      close();
+      this.renderMainShell();
+    });
   }
 
   private bindShellEvents(): void {
@@ -404,29 +539,37 @@ export class UIManager {
       this.renderMainShell();
     });
 
-    this.bindNavClicks();
-  }
-
-  private bindNavClicks(): void {
-    this.root.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const tab = (btn as HTMLElement).getAttribute('data-tab') as TabId;
+    const handleTabClick = (e: Event) => {
+      const target = (e.target as HTMLElement)?.closest?.('[data-tab]') as HTMLElement | null;
+      if (target) {
+        const tab = target.getAttribute('data-tab') as TabId;
         if (tab && tab !== this.activeTab) {
           this.activeTab = tab;
           this.updateTopBarLive();
           this.updateNavHighlight();
           this.renderActiveTab(false);
         }
-      });
-    });
+        return;
+      }
+      if ((e.target as HTMLElement)?.closest?.('#btn-mobile-drawer')) {
+        this.openMobileNavDrawer();
+      }
+    };
+
+    this.root.querySelector('#side-nav')?.addEventListener('click', handleTabClick);
+    this.root.querySelector('#mobile-dock')?.addEventListener('click', handleTabClick);
   }
 
   public updateNavHighlight(): void {
     const nav = this.root.querySelector('#side-nav') as HTMLElement;
     if (nav) {
       nav.innerHTML = this.renderNavButtons();
-      this.bindNavClicks();
       I18n.translateDOM(nav);
+    }
+    const dock = this.root.querySelector('#mobile-dock') as HTMLElement;
+    if (dock) {
+      dock.innerHTML = this.renderMobileDock();
+      I18n.translateDOM(dock);
     }
   }
 
@@ -451,7 +594,8 @@ export class UIManager {
     setTxt('#top-branches', `${st.branches?.length || 1}/${st.quests?.maxAllowedBranches === 99 ? '∞' : st.quests?.maxAllowedBranches || 1}`);
     setTxt('#top-hyg', `%${Math.round(st.shop.hygiene)}`);
     setTxt('#top-energy', `%${Math.round(st.player.energy)}`);
-    setTxt('#top-clock', `${this.formatClock(st.time.minuteOfDay)} • ${this.getPhaseLabel(st.time.phase)}`);
+    setTxt('#top-clock .clock-hm', this.formatClock(st.time.minuteOfDay));
+    setTxt('#top-clock .clock-phase', ` • ${this.getPhaseLabel(st.time.phase)}`);
     setTxt('#top-date', `📅 Gün ${st.time.day} • ${st.time.season} (Yıl ${st.time.year})`);
 
     this.root.querySelectorAll('[data-speed]').forEach((b) => {

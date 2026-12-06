@@ -406,11 +406,118 @@ html, body {
   margin-bottom: 16px;
 }
 
-.kpi-strip {
+.kpi-strip,
+.kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.section-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* MOBİL 5'Lİ ALT DOCK & ÇEKMECE (Masaüstü ve Yatayda Gizli) */
+.mobile-dock {
+  display: none;
+}
+
+.mobile-sheet-backdrop {
+  align-items: flex-end !important;
+  padding: 0 !important;
+}
+
+.mobile-sheet-box {
+  border-radius: 20px 20px 0 0 !important;
+  max-width: 540px !important;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px !important;
+  gap: 14px !important;
+  border-bottom: none !important;
+  animation: sheetUp 0.2s ease-out;
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(40px); opacity: 0.5; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.mobile-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-drawer-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 13px 6px;
+  border-radius: 13px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.mobile-drawer-tile:active {
+  transform: scale(0.96);
+}
+
+.mobile-drawer-tile.active {
+  background: var(--accent-gradient);
+  color: #0e1720;
+  border-color: #f8d686;
+}
+
+.mobile-drawer-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.mobile-drawer-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.mobile-drawer-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(9, 18, 27, 0.88);
+  color: var(--accent-secondary);
+  border: 1px solid rgba(245, 199, 107, 0.4);
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.mobile-drawer-utils {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
 }
 
 .kpi-box {
@@ -457,45 +564,56 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  /* Üst Bar: Mobilde Kompakt, Taşmasız ve Yatay Kaydırılabilir İstatistik Şeridi */
+  /* Üst Bar: Mobilde Ferah 2 Satırlı Yapı (Satır 1: Logo + Saat/Hız | Satır 2: İstatistik Hapları) */
   .top-bar {
-    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 8px;
-    gap: 5px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 7px 10px;
+    gap: 7px;
   }
 
   .brand-live-tag,
   .brand-sub,
-  .clock-date {
-    display: none;
+  .clock-date,
+  .clock-phase,
+  .desktop-util-btn {
+    display: none !important;
   }
 
   .brand-cluster {
-    flex: 1 1 100%;
+    flex: 1 1 0%;
     min-width: 0;
-    justify-content: space-between;
+    gap: 7px;
+  }
+
+  .brand-cluster > div {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .brand-cluster img {
+    width: 28px;
+    height: 28px;
   }
 
   .brand-logo {
-    font-size: 0.96rem;
+    font-size: 0.9rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .time-cluster {
-    order: 2;
-    width: 100%;
-    margin-left: 0;
-    justify-content: space-between;
-    gap: 4px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+  #top-branch-switcher {
+    max-width: 118px;
+    padding: 3px 6px !important;
+    font-size: 0.72rem !important;
   }
 
-  .time-cluster::-webkit-scrollbar {
-    display: none;
+  .time-cluster {
+    order: 0;
+    width: auto;
+    margin-left: auto;
+    gap: 5px;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
   }
 
   .clock-box {
@@ -504,7 +622,7 @@ html, body {
   }
 
   .clock-time {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     white-space: nowrap;
   }
 
@@ -516,13 +634,13 @@ html, body {
 
   .speed-btn {
     padding: 4px 7px;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     min-height: 28px;
     flex-shrink: 0;
     white-space: nowrap;
   }
 
-  /* İstatistik Hapları: Mobilde tek satırda parmakla kaydırılabilir kompakt bar */
+  /* İstatistik Hapları: Mobilde tek satırda ferah kaydırılabilir şerit */
   .stats-cluster {
     order: 3;
     width: 100%;
@@ -530,8 +648,8 @@ html, body {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    gap: 6px;
-    padding-bottom: 2px;
+    gap: 7px;
+    padding-bottom: 1px;
   }
 
   .stats-cluster::-webkit-scrollbar {
@@ -540,96 +658,134 @@ html, body {
 
   .stat-pill {
     padding: 5px 10px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     flex-shrink: 0;
+    gap: 5px;
   }
 
   .stat-pill .stat-label {
-    font-size: 0.68rem;
+    font-size: 0.64rem;
   }
 
   .stat-pill .stat-val,
   .stat-pill.money .stat-val {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
   }
 
-  /* Navigasyon: Dikey Mobilde Ekranın Altında Sabit (Bottom App Bar) */
+  /* Dikey Mobilde 12 Sekmeli Yığma Yerine Ferah 5'li Alt Dock + "Tümü" Menüsü */
   .main-workspace {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .side-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
-    border-bottom: none;
-    border-top: 1px solid var(--border-color);
-    background: rgba(15, 28, 41, 0.98);
-    backdrop-filter: blur(12px);
-    gap: 6px;
-    z-index: 40;
-  }
-
-  .side-nav::-webkit-scrollbar {
     display: none;
   }
 
-  .nav-btn {
-    flex-direction: column;
-    justify-content: center;
-    padding: 6px 11px;
-    min-width: 78px;
-    min-height: 50px;
-    border-radius: 12px;
-    font-size: 0.72rem;
-    gap: 3px;
+  .mobile-dock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+    background: rgba(12, 23, 34, 0.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-color);
     flex-shrink: 0;
+    z-index: 40;
   }
 
-  .nav-btn-left {
+  .mobile-dock-btn {
+    position: relative;
+    display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    min-height: 52px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease, color 0.15s ease;
   }
 
-  .nav-icon {
-    font-size: 1.15rem;
+  .mobile-dock-btn.active {
+    background: var(--accent-gradient);
+    color: #0e1720;
+    border-color: #f8d686;
+    box-shadow: 0 3px 10px rgba(245, 199, 107, 0.28);
+  }
+
+  .mobile-dock-icon {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .mobile-dock-label {
+    font-size: 0.69rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .mobile-dock-badge {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 999px;
+    line-height: 1.25;
   }
 
   .panel-scroll {
-    padding: 12px 12px 26px 12px;
+    padding: 14px 12px 26px 12px;
   }
 
-  .kpi-strip {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
+  .kpi-strip,
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
   }
 
   .kpi-box {
     padding: 10px 12px;
+    gap: 4px;
+    min-width: 0;
   }
 
   .kpi-label {
-    font-size: 0.7rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.4px;
   }
 
   .kpi-value {
-    font-size: 1.06rem;
+    font-size: 0.96rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   .kpi-sub {
-    font-size: 0.75rem;
-    line-height: 1.35;
+    font-size: 0.72rem;
+    line-height: 1.32;
   }
 }
 
 @media (max-width: 420px) and (orientation: portrait) {
-  .kpi-strip {
-    grid-template-columns: 1fr 1fr;
+  .kpi-strip,
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kpi-box:last-child {
+  .kpi-strip > .kpi-box:last-child:nth-child(odd) {
     grid-column: span 2;
   }
 }
@@ -650,13 +806,20 @@ html, body {
 
   .brand-live-tag,
   .brand-sub,
-  .clock-date {
+  .clock-date,
+  .clock-phase {
     display: none !important;
   }
 
   .brand-cluster {
+    flex: 0 0 auto;
     flex-shrink: 0;
     gap: 6px;
+  }
+
+  .brand-cluster img {
+    width: 24px;
+    height: 24px;
   }
 
   .brand-logo {
@@ -731,6 +894,14 @@ html, body {
   }
 
   /* YATAY EKRANDA SOL DİKEY NAVİGASYON + GENİŞ SAĞ İÇERİK ALANI */
+  .desktop-util-btn {
+    display: inline-flex !important;
+  }
+
+  .mobile-dock {
+    display: none !important;
+  }
+
   .main-workspace {
     flex-direction: row !important;
     flex: 1;
@@ -739,6 +910,7 @@ html, body {
   }
 
   .side-nav {
+    display: flex !important;
     width: 162px;
     min-width: 150px;
     height: 100%;
