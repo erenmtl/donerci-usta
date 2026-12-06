@@ -63,11 +63,14 @@ export class SetupModal {
       <div class="modal-backdrop">
         <div class="modal-box" style="max-width:820px;">
           <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--border-color);padding-bottom:12px;flex-wrap:wrap;gap:8px;">
-            <div>
-              <h1 style="font-size:1.55rem;font-weight:900;color:var(--accent-secondary);">🌯 DÖNERCİ USTA</h1>
-              <p style="font-size:0.86rem;color:var(--text-secondary);font-weight:700;">
-                Mahalle Esnafı, Aile ve Döner İmparatorluğu Simülasyonu
-              </p>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img src="./favicon-64.png" alt="Dönerci Usta" width="48" height="48" style="border-radius:50%;border:2px solid var(--accent-secondary);box-shadow:0 4px 12px rgba(245,199,107,0.3);flex-shrink:0;" />
+              <div>
+                <h1 style="font-size:1.55rem;font-weight:900;color:var(--accent-secondary);">DÖNERCİ USTA</h1>
+                <p style="font-size:0.86rem;color:var(--text-secondary);font-weight:700;">
+                  Mahalle Esnafı, Aile ve Döner İmparatorluğu Simülasyonu
+                </p>
+              </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <button id="btn-setup-lang" class="btn btn-outline btn-sm" style="font-weight:800;">

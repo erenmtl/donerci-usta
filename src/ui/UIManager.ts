@@ -138,9 +138,10 @@ export class UIManager {
     this.root.innerHTML = `
       <header class="top-bar">
         <div class="brand-cluster">
+          <img src="./favicon-64.png" alt="Dönerci Usta" width="34" height="34" style="border-radius:50%;border:1.5px solid var(--accent-secondary);flex-shrink:0;" />
           <div>
             <span class="brand-live-tag">CANLI • TÜRKİYE BAYİLEŞME & ESNAF SİMÜLASYONU</span>
-            <div class="brand-logo" id="top-shop-title">🌯 ${escapeHtml(st.shop.name)}</div>
+            <div class="brand-logo" id="top-shop-title">${escapeHtml(st.shop.name)}</div>
           </div>
           ${
             (st.branches?.length || 1) > 1
@@ -442,7 +443,7 @@ export class UIManager {
     };
 
     const repHud = ReputationSystem.getHudReputationInfo(st, this.activeTab);
-    setTxt('#top-shop-title', `🌯 ${st.shop.name}`);
+    setTxt('#top-shop-title', `${st.shop.name}`);
     setTxt('#top-cash', `${Math.round(st.finance.cash).toLocaleString('tr-TR')} ₺`);
     setTxt('#top-inflation', `x${st.finance.inflationIndex.toFixed(2)}`);
     setTxt('#top-rep-label', repHud.contextLabel);
