@@ -10,6 +10,7 @@ import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { QUEST_CATALOG } from '../data/quests.ts';
 import { I18n } from '../core/i18n.ts';
 import { escapeHtml } from '../core/sanitize.ts';
+import { NativeIOS } from '../core/NativeIOS.ts';
 
 export interface LifeSummaryStats {
   careerTitle: string;
@@ -356,15 +357,27 @@ export class LifeSummaryModal {
       if ((e.target as HTMLElement).id === 'life-summary-backdrop') close();
     });
 
-    layer.querySelector('#btn-download-life-png')?.addEventListener('click', () => {
+    layer.querySelector('#btn-download-life-png')?.addEventListener('click', async () => {
       const dataUrl = this.renderCanvasPng(s);
       if (!dataUrl) {
         onToast('Hata', 'Kart görseli oluşturulamadı.', 'warning');
         return;
       }
+      const filename = `donerci-usta-hayat-ozeti-yil-${s.year}.png`;
+      // iOS & mobil cihazlarda yerel Paylaşım Ekranı (Fotoğraflara Kaydet / WhatsApp / Instagram)
+      const sharedNatively = await NativeIOS.sharePngDataUrl(
+        dataUrl,
+        filename,
+        `Dönerci Usta — ${s.shopName} Hayat Özeti`
+      );
+      if (sharedNatively) {
+        onToast('Kart Hazır 🖼️', 'Paylaşım menüsünden "Görüntüyü Kaydet" ile galerinize kaydedebilir veya paylaşabilirsiniz!', 'success');
+        return;
+      }
+      // Masaüstü tarayıcılar için doğrudan PNG indirme
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `donerci-usta-hayat-ozeti-yil-${s.year}.png`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -372,23 +385,29 @@ export class LifeSummaryModal {
     });
 
     layer.querySelector('#btn-share-life-text')?.addEventListener('click', async () => {
-      try {
-        if (navigator.share) {
-          await navigator.share({
-            title: `Dönerci Usta — ${s.shopName} Hayat Özeti`,
-            text: shareText
-          });
-          onToast('Paylaşıldı 📤', 'Hayat özetiniz paylaşıldı!', 'success');
-          return;
-        }
-      } catch {
-        // Kullanıcı paylaşım penceresini kapattıysa panoya kopyalamaya geç
+      const shared = await NativeIOS.shareText(`Dönerci Usta — ${s.shopName} Hayat Özeti`, shareText);
+      if (shared) {
+        onToast('Paylaşıldı 📤', 'Hayat özetiniz paylaşıldı!', 'success');
+        return;
       }
       try {
         await navigator.clipboard.writeText(shareText);
         onToast('Panoya Kopyalandı 📋', 'Hayat özetiniz kopyalandı! WhatsApp, X veya Discord üzerinden yapıştırıp paylaşabilirsiniz.', 'success');
       } catch {
-        window.prompt('Paylaşmak için aşağıdaki özeti kopyalayın:', shareText);
+        // WKWebView içinde window.prompt yerine temiz satır içi seçilebilir metin kutusu göster
+        const box = layer.querySelector('.modal-box');
+        if (box && !box.querySelector('#life-summary-copy-fallback')) {
+          const ta = document.createElement('textarea');
+          ta.id = 'life-summary-copy-fallback';
+          ta.className = 'form-input';
+          ta.rows = 5;
+          ta.readOnly = true;
+          ta.value = shareText;
+          box.appendChild(ta);
+          ta.focus();
+          ta.select();
+        }
+        onToast('Metni Seçip Kopyalayın 📋', 'Aşağıdaki kutudan özetinizi kopyalayabilirsiniz.', 'info');
       }
     });
 

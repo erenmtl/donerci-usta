@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { EN_EXACT_DICTIONARY, EN_PHRASE_PAIRS } from '../data/translations_en.ts';
+import { NativeIOS } from './NativeIOS.ts';
 
 export type SupportedLang = 'tr' | 'en';
 
@@ -30,6 +31,7 @@ export class I18n {
     this.currentLang = lang;
     try {
       globalThis.localStorage?.setItem(LANG_STORAGE_KEY, lang);
+      NativeIOS.mirrorSaveToNative(LANG_STORAGE_KEY, lang);
       if (typeof document !== 'undefined') {
         document.documentElement.setAttribute('lang', lang);
       }

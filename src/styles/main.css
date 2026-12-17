@@ -81,19 +81,29 @@
 }
 
 html, body {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   height: 100dvh;
-  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Nunito', 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   overflow: hidden;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overscroll-behavior: none;
+}
+
+input, textarea, select {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 #app {
@@ -566,7 +576,7 @@ html, body {
 @media (max-width: 768px) {
   /* Üst Bar: Mobilde Ferah 2 Satırlı Yapı (Satır 1: Logo + Saat/Hız | Satır 2: İstatistik Hapları) */
   .top-bar {
-    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 7px 10px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 7px calc(10px + env(safe-area-inset-left, 0px));
     gap: 7px;
   }
 
@@ -747,7 +757,7 @@ html, body {
   }
 
   .panel-scroll {
-    padding: 14px 12px 26px 12px;
+    padding: 14px calc(12px + env(safe-area-inset-right, 0px)) 26px calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .kpi-strip,

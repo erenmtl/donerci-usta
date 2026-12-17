@@ -25,6 +25,7 @@ import { ManagementSystem } from '../core/ManagementSystem.ts';
 import { MapRenderer } from '../render/MapRenderer.ts';
 import { I18n } from '../core/i18n.ts';
 import { escapeHtml } from '../core/sanitize.ts';
+import { NativeIOS } from '../core/NativeIOS.ts';
 import { QUEST_CATALOG } from '../data/quests.ts';
 import { HqTab } from './tabs/HqTab.ts';
 import { QuestsTab } from './tabs/QuestsTab.ts';
@@ -490,6 +491,8 @@ export class UIManager {
     layer.querySelector('#mob-util-theme')?.addEventListener('click', () => {
       this.engine.state.theme = this.engine.state.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', this.engine.state.theme);
+      NativeIOS.syncStatusBarTheme(this.engine.state.theme);
+      NativeIOS.hapticTap('light');
       SaveManager.saveAuto(this.engine.state);
       close();
       this.renderMainShell();
@@ -500,6 +503,7 @@ export class UIManager {
     this.root.querySelectorAll('[data-speed]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const spd = Number((btn as HTMLElement).getAttribute('data-speed')) as 0 | 1 | 2 | 4;
+        NativeIOS.hapticTap('light');
         this.engine.setSpeed(spd);
         this.root.querySelectorAll('[data-speed]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
@@ -529,6 +533,8 @@ export class UIManager {
     themeBtn?.addEventListener('click', () => {
       this.engine.state.theme = this.engine.state.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', this.engine.state.theme);
+      NativeIOS.syncStatusBarTheme(this.engine.state.theme);
+      NativeIOS.hapticTap('light');
       themeBtn.textContent = this.engine.state.theme === 'dark' ? '☀️' : '🌙';
       SaveManager.saveAuto(this.engine.state);
     });
@@ -544,6 +550,7 @@ export class UIManager {
       if (target) {
         const tab = target.getAttribute('data-tab') as TabId;
         if (tab && tab !== this.activeTab) {
+          NativeIOS.hapticTap('light');
           this.activeTab = tab;
           this.updateTopBarLive();
           this.updateNavHighlight();
@@ -552,6 +559,7 @@ export class UIManager {
         return;
       }
       if ((e.target as HTMLElement)?.closest?.('#btn-mobile-drawer')) {
+        NativeIOS.hapticTap('light');
         this.openMobileNavDrawer();
       }
     };
@@ -891,6 +899,10 @@ export class UIManager {
   public showToast(title: string, text: string, type: 'info' | 'success' | 'warning' | 'danger' = 'info'): void {
     const container = this.root.querySelector('#toast-container');
     if (!container) return;
+
+    if (type === 'success') NativeIOS.hapticNotify('success');
+    else if (type === 'warning') NativeIOS.hapticNotify('warning');
+    else if (type === 'danger') NativeIOS.hapticNotify('error');
 
     const colors: Record<string, string> = {
       info: '#63b3ed',

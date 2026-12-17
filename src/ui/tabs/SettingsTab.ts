@@ -101,12 +101,13 @@ export class SettingsTab {
         </div>
 
         <div class="game-card">
-          <div class="card-title">🔄 Yeni Oyun Başlat</div>
+          <div class="card-title">🔄 Yeni Oyun Başlat & Gizlilik</div>
           <div style="font-size:0.84rem;color:var(--text-secondary);">
-            Farklı bir şehir (81 İl), aile durumu veya başlangıç senaryosu ile sıfırdan yeni bir döner dükkanı kurmak isterseniz aşağıdaki butonu kullanabilirsiniz.
+            Farklı bir şehir (81 İl), aile durumu veya başlangıç senaryosu ile sıfırdan yeni bir döner dükkanı kurmak isterseniz aşağıdaki butonu kullanabilirsiniz. Tüm kayıtlarınız yalnızca kendi cihazınızda saklanır.
           </div>
-          <div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <button class="btn btn-danger" id="btn-new-game-modal">🔥 Yeni Karakter & Dükkan Kurulum Ekranını Aç</button>
+            <a class="btn btn-outline btn-sm" href="./privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔒 Gizlilik Politikası</a>
           </div>
         </div>
       </div>

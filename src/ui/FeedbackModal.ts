@@ -253,7 +253,7 @@ export class FeedbackModal {
         await navigator.clipboard.writeText(plainText);
         onToast('Kopyalandı 📋', `Geri bildirim metni kopyalandı (${FEEDBACK_CONFIG.recipientEmail}).`, 'success');
       } catch {
-        window.prompt('Geri bildirim metnini kopyalayın:', plainText);
+        showStatus(`Kopyalamak için mesaj kutusundaki metni seçip ${FEEDBACK_CONFIG.recipientEmail} adresine gönderebilirsiniz.`, false);
       }
     });
   }

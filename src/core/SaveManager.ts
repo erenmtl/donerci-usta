@@ -9,6 +9,7 @@ import { TURKEY_PROVINCES } from '../data/turkey_map.ts';
 import { STREET_NPCS, ELITE_NPCS, createInitialNpcStateMap } from '../data/npcs.ts';
 import { BranchSystem } from './BranchSystem.ts';
 import { ReputationSystem } from './ReputationSystem.ts';
+import { NativeIOS } from './NativeIOS.ts';
 
 const SAVE_PREFIX = 'donerci_usta_save_';
 const AUTOSAVE_KEY = 'donerci_usta_autosave';
@@ -312,7 +313,9 @@ export class SaveManager {
         savedAt: new Date().toLocaleString('tr-TR'),
         state
       };
-      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+      const serialized = JSON.stringify(payload);
+      localStorage.setItem(AUTOSAVE_KEY, serialized);
+      NativeIOS.mirrorSaveToNative(AUTOSAVE_KEY, serialized);
     } catch (err) {
       console.warn('Otomatik kayıt başarısız:', err);
     }
@@ -328,6 +331,12 @@ export class SaveManager {
     if (!this.unloadBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       this.unloadBound = true;
       window.addEventListener('beforeunload', () => this.flushAutoSave());
+      window.addEventListener('pagehide', () => this.flushAutoSave());
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') this.flushAutoSave();
+        });
+      }
     }
 
     if (immediate) {
@@ -362,7 +371,9 @@ export class SaveManager {
         savedAt: new Date().toLocaleString('tr-TR'),
         state
       };
-      localStorage.setItem(SAVE_PREFIX + slotId, JSON.stringify(payload));
+      const serialized = JSON.stringify(payload);
+      localStorage.setItem(SAVE_PREFIX + slotId, serialized);
+      NativeIOS.mirrorSaveToNative(SAVE_PREFIX + slotId, serialized);
       this.saveAuto(state, true);
       return true;
     } catch (err) {
@@ -384,11 +395,16 @@ export class SaveManager {
 
   public static deleteSlot(slotId: string): void {
     localStorage.removeItem(SAVE_PREFIX + slotId);
+    NativeIOS.removeNativeSave(SAVE_PREFIX + slotId);
   }
 
   public static clearAll(): void {
     localStorage.removeItem(AUTOSAVE_KEY);
-    ['slot1', 'slot2', 'slot3'].forEach((s) => localStorage.removeItem(SAVE_PREFIX + s));
+    NativeIOS.removeNativeSave(AUTOSAVE_KEY);
+    ['slot1', 'slot2', 'slot3'].forEach((s) => {
+      localStorage.removeItem(SAVE_PREFIX + s);
+      NativeIOS.removeNativeSave(SAVE_PREFIX + s);
+    });
   }
 
   public static getSlotsMeta(): SaveSlotMeta[] {
