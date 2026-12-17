@@ -35,7 +35,8 @@ export class GameEngine {
   private customerSpawnAccumulator = 0;
   private eventsTriggeredTodayCount = 0;
   private nextOrganicEventMinute = 660; // Gün içinde rastgele belirlenen olay saati
-  private lastEventId: string | null = null;
+  private recentEventIds: string[] = [];
+  private lastEventDay = -99;
 
   constructor() {
     this.rollNextOrganicEventTime();
@@ -482,10 +483,12 @@ export class GameEngine {
       unpaidBills: 0
     };
 
-    const diffCashMult = config.difficulty === 'kolay' ? 1.25 : config.difficulty === 'zor' ? 0.8 : 1.0;
+    const diffCashMult = config.difficulty === 'kolay' ? 1.25 : config.difficulty === 'zor' ? 0.78 : 1.0;
     fresh.finance.cash = Math.round(scenario.startingCash * diffCashMult);
     fresh.finance.bankDebt = scenario.startingDebt;
-    fresh.finance.monthlyInflationRate = config.difficulty === 'zor' ? 0.065 : config.difficulty === 'kolay' ? 0.03 : 0.045;
+    fresh.finance.monthlyInflationRate = config.difficulty === 'zor' ? 0.052 : config.difficulty === 'kolay' ? 0.032 : 0.042;
+    this.recentEventIds = [];
+    this.lastEventDay = -99;
 
     if (scenario.startingDebt > 0) {
       fresh.finance.loans.push({
@@ -554,14 +557,15 @@ export class GameEngine {
       this.simulateShopOperations(minutesDelta);
     }
 
-    // ORGANİK RASTGELE OLAY KONTROLÜ (Manuel buton yok; gün içinde duruma göre kendiliğinden gelişir)
+    // ORGANİK RASTGELE OLAY KONTROLÜ (Sık tekrarı önleyen 2 gün bekleme + %36 doğal olasılık)
     if (
       this.eventsTriggeredTodayCount === 0 &&
       this.state.time.minuteOfDay >= this.nextOrganicEventMinute
     ) {
       this.eventsTriggeredTodayCount += 1;
-      // Hijyen düşükse kesin olay tetiklenir, değilse %65 ihtimalle gün içi organik olay gelişir
-      if (this.state.shop.hygiene < 68 || Math.random() < 0.65) {
+      const daysSinceLastEvent = this.state.time.day - this.lastEventDay;
+      const lowHygieneEmergency = this.state.shop.hygiene < 62 && daysSinceLastEvent >= 1;
+      if (lowHygieneEmergency || (daysSinceLastEvent >= 2 && Math.random() < 0.36)) {
         this.triggerOrganicEvent();
       }
     }
@@ -763,7 +767,10 @@ export class GameEngine {
       discountMult *= 0.88; // Kendi çiftliğinden doğrudan kesim avantajı
     }
 
-    return Math.round(def.baseCost * effectiveInf * tier.costMultiplier * discountMult * 10) / 10;
+    // Zorluk maliyet çarpanı: Zor modda tedarik maliyetleri gerçek anlamda marj baskısı oluşturur
+    const diffCostMult = this.state.difficulty === 'zor' ? 1.18 : this.state.difficulty === 'kolay' ? 0.88 : 1.0;
+
+    return Math.round(def.baseCost * effectiveInf * diffCostMult * tier.costMultiplier * discountMult * 10) / 10;
   }
 
   public getRecipeUnitCost(recipeId: string): number {
@@ -828,10 +835,11 @@ export class GameEngine {
     const specialDay = SPECIAL_CALENDAR_DAYS[this.state.time.day % 30 || 30];
     const specialMult = specialDay ? specialDay.demandMultiplier : 1.0;
 
-    // İtibar, Hijyen, Sosyal Çevre Menü Uyumu ve Günlük Olay Çarpanı
+    // İtibar, Hijyen, Sosyal Çevre Menü Uyumu, Zorluk ve Günlük Olay Çarpanı
     const repMult = 0.55 + (this.state.shop.reputation / 100) * 0.75;
-    const hygieneMult = this.state.shop.hygiene >= 75 ? 1.08 : this.state.shop.hygiene >= 55 ? 0.88 : 0.55;
+    const hygieneMult = this.state.shop.hygiene >= 75 ? 1.08 : this.state.shop.hygiene >= 60 ? 0.84 : 0.45;
     const menuFitMult = 0.55 + (this.getNeighborhoodMenuFitScore() / 100) * 0.65;
+    const diffDemandMult = this.state.difficulty === 'kolay' ? 1.14 : this.state.difficulty === 'zor' ? 0.84 : 1.0;
     const eventTrafficMult = Math.max(0.35, this.state.shop.trafficMultiplier || 1.0);
     const socialBoost = this.state.npcs['kafe_berkay']?.hasActiveDeal ? 1.12 : 1.0;
     const eliteTrafficBoost =
@@ -861,6 +869,7 @@ export class GameEngine {
       repMult *
       hygieneMult *
       menuFitMult *
+      diffDemandMult *
       eventTrafficMult *
       socialBoost *
       eliteTrafficBoost *
@@ -1158,9 +1167,12 @@ export class GameEngine {
 
     const activeBranch = st.branches?.find((b) => b.id === st.activeBranchId);
     const hood = NEIGHBORHOOD_TYPES.find((n) => n.id === st.player.neighborhoodType) || NEIGHBORHOOD_TYPES[0];
-    const activeRentBase = activeBranch ? activeBranch.dailyRentBase : Math.round(450 * hood.rentMultiplier);
+    const activeRentBase = activeBranch ? activeBranch.dailyRentBase : Math.round(480 * hood.rentMultiplier);
     const municipalRentMult = st.eliteNpcs?.['elite_belediye']?.hasActiveDeal ? 0.85 : 1.0;
-    const baseDailyShopRent = Math.round(activeRentBase * st.shop.level * st.finance.inflationIndex * municipalRentMult);
+    const diffRentMult = st.difficulty === 'zor' ? 1.22 : st.difficulty === 'kolay' ? 0.88 : 1.0;
+    const baseDailyShopRent = Math.round(
+      activeRentBase * 1.15 * st.shop.level * st.finance.inflationIndex * municipalRentMult * diffRentMult
+    );
 
     let upkeepCost = 0;
     for (const placed of st.shop.placedItems) {
@@ -1706,22 +1718,36 @@ export class GameEngine {
   // ==========================================================================
 
   private triggerOrganicEvent(): void {
-    let pool = RANDOM_EVENTS;
+    const st = this.state;
+    const activeBr = st.branches?.find((b) => b.id === st.activeBranchId);
+    const alreadyHasCousin = (st.chainManagement?.managers || []).some((m) => m.name.includes('Cevahir'));
 
-    // Hijyen 72 altındaysa hijyen olaylarının ağırlığı artar
-    if (this.state.shop.hygiene < 72 && Math.random() < 0.65) {
-      const hygEvents = RANDOM_EVENTS.filter((e) => e.category === 'hijyen');
+    // Bağlam filtrelemesi: anlamsız veya tekrar eden özel olayları ele
+    let pool = RANDOM_EVENTS.filter((e) => {
+      if (e.id === 'aile_amcaoglu_mudurluk' && (st.branches.length < 2 || alreadyHasCousin)) return false;
+      if (e.id.startsWith('zincir_') && st.branches.length < 2) return false;
+      if (e.id === 'mahalle_yeni_rakip_acildi' && (st.time.day < 6 || Boolean(activeBr?.competitor))) return false;
+      return true;
+    });
+
+    // Hijyen 65 altındaysa hijyen olaylarının ağırlığı artar
+    if (st.shop.hygiene < 65 && Math.random() < 0.65) {
+      const hygEvents = pool.filter((e) => e.category === 'hijyen');
       if (hygEvents.length > 0) pool = hygEvents;
     }
 
-    // Aynı olayın art arda tekrar etmesini önle
-    const filteredPool = pool.length > 1 && this.lastEventId ? pool.filter((e) => e.id !== this.lastEventId) : pool;
-    const finalPool = filteredPool.length > 0 ? filteredPool : pool;
+    // Son 8 olayın tekrar etmesini önle (sık tekrar eden olayları ortadan kaldırır)
+    const freshPool = pool.filter((e) => !this.recentEventIds.includes(e.id));
+    const finalPool = freshPool.length > 0 ? freshPool : pool.length > 0 ? pool : RANDOM_EVENTS;
     const ev = finalPool[Math.floor(Math.random() * finalPool.length)];
-    this.lastEventId = ev.id;
-    this.state.time.speed = 0;
+
+    this.recentEventIds.push(ev.id);
+    if (this.recentEventIds.length > 8) this.recentEventIds.shift();
+    this.lastEventDay = st.time.day;
+
+    st.time.speed = 0;
     bus.emit('event:triggered', ev);
-    bus.emit('state:updated', this.state);
+    bus.emit('state:updated', st);
   }
 
   public applyEventChoice(eventId: string, choiceIndex: number): void {
@@ -1861,8 +1887,8 @@ export class GameEngine {
 
     if ((st.quests?.lifetimeCustomersServed || 0) >= 100) unlock('yuz_musteri');
 
-    const goodFriends = Object.values(st.npcs).filter((n) => n.relation >= 75).length;
-    if (goodFriends >= 3) unlock('mahallenin_sevileni');
+    const goodFriends = Object.values(st.npcs).filter((n) => n.relation >= 70).length;
+    if (goodFriends >= 3 || st.shop.reputation >= 88) unlock('mahallenin_sevileni');
 
     if (st.shop.decorScore >= 50) unlock('dekor_ustasi');
 

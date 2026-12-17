@@ -80,12 +80,14 @@ export class LifeSummaryModal {
       careerTitle = '🌟 Altın Şiş Gastronomi Efsanesi';
     } else if (branches.length >= 8 || provincesCount >= 4) {
       careerTitle = '👑 Türkiye Döner İmparatoru';
-    } else if (branches.length >= 5 || netWorth >= 500000) {
+    } else if (branches.length >= 5) {
       careerTitle = '🏛️ Ulusal Döner Holding Patronu';
     } else if (branches.length >= 3) {
       careerTitle = '🏙️ Şehirlerarası Marka Kurucusu';
     } else if (branches.length === 2) {
       careerTitle = '🏪 Büyüyen Zincir Ustası';
+    } else if (netWorth >= 750000) {
+      careerTitle = '💰 Semtin Varlıklı Baş Ustası';
     }
 
     const successor = st.player.successorId

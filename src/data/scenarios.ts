@@ -14,21 +14,21 @@ export const NEIGHBORHOOD_TYPES = [
     id: 'carsi_sanayi',
     name: 'Esnaf Çarşısı & Sanayi Girişi (İkitelli / Ostim / Kemeraltı)',
     description: 'Öğle saatlerinde esnaf ve ustalar akın eder. Doyurucu ekmek arası ve porsiyon et döner çok sevilir.',
-    rentMultiplier: 0.9,
+    rentMultiplier: 0.95,
     customerWeights: { ogrenci: 15, isci: 45, aile: 10, turist: 5, esnaf: 25 }
   },
   {
     id: 'aile_semti',
     name: 'Köklü Aile Mahallesi (Kadıköy / Karşıyaka / Bahçelievler)',
     description: 'Aileler akşam yemeğine gelir. Dekorasyon, hijyen ve İskender/porsiyon kalitesi çok önemlidir.',
-    rentMultiplier: 1.15,
+    rentMultiplier: 1.34,
     customerWeights: { ogrenci: 20, isci: 15, aile: 45, turist: 5, esnaf: 15 }
   },
   {
     id: 'turistik_merkez',
     name: 'Tarihi & Turistik Çarşı (Sultanahmet / Kaleiçi / Kordon)',
     description: 'Kira yüksektir ama turistler ve aileler yüksek fiyatlı kaliteli yaprak dönere cömert para öder.',
-    rentMultiplier: 1.45,
+    rentMultiplier: 1.35,
     customerWeights: { ogrenci: 10, isci: 10, aile: 25, turist: 40, esnaf: 15 }
   }
 ];

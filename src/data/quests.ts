@@ -224,10 +224,10 @@ export const QUEST_CATALOG: QuestDef[] = [
     tier: 4,
     tierTitle: 'Kademe 4 • Bölgesel Döner Holdingi (8 Şube) Yetkisi',
     title: 'Şehirler Arası Lezzet Köprüsü',
-    description: 'Türkiye haritasında en az 3 farklı ilde aktif şube işlet.',
+    description: 'Türkiye haritasında en az 2 farklı ilde aktif şube işlet.',
     icon: '🗺️',
     metric: 'active_cities',
-    targetValue: 3,
+    targetValue: 2,
     rewardCash: 45000,
     rewardBrandRep: 6,
     unlocksMaxBranches: 8

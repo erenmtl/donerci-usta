@@ -767,6 +767,7 @@ export class BranchSystem {
       const eliteTrafficMult =
         (state.eliteNpcs?.['elite_medya']?.hasActiveDeal ? 1.10 : 1.0) *
         (state.eliteNpcs?.['elite_avm_ceo']?.hasActiveDeal ? 1.08 : 1.0);
+      const diffDemandMult = state.difficulty === 'kolay' ? 1.14 : state.difficulty === 'zor' ? 0.84 : 1.0;
 
       const expectedRate =
         baseRate *
@@ -785,7 +786,8 @@ export class BranchSystem {
         gastronomyStarMult *
         competitorShareMult *
         familyHarmonyMult *
-        eliteTrafficMult;
+        eliteTrafficMult *
+        diffDemandMult;
 
       // Küçük zaman adımlarında olasılıksal, büyük adımlarda tam sayı + kesir
       const wholeCustomers = Math.floor(expectedRate);
@@ -945,7 +947,8 @@ export class BranchSystem {
       const chamberTaxMult = state.eliteNpcs?.['elite_ticaret_odasi']?.hasActiveDeal ? 0.70 : 1.0;
       const bankOverheadMult = state.eliteNpcs?.['elite_banka_gm']?.hasActiveDeal ? 0.88 : 1.0;
 
-      const rent = Math.round(b.dailyRentBase * shopLevel * inf * municipalRentMult);
+      const diffRentMult = state.difficulty === 'zor' ? 1.22 : state.difficulty === 'kolay' ? 0.88 : 1.0;
+      const rent = Math.round(b.dailyRentBase * 1.15 * shopLevel * inf * municipalRentMult * diffRentMult);
       const tax = Math.round(b.todayRevenue * EXPANSION_CONFIG.corporateTaxRate * chamberTaxMult);
 
       // Merkez Depo soğuk zincir indirimi

@@ -246,7 +246,7 @@ export const RANDOM_EVENTS: GameEventDef[] = [
     choices: [
       {
         label: 'Deftere Yaz ve Yanına Tatlı İkram Et ("Lafı mı olur Hamdi Abi!")',
-        outcomeText: 'Hamdi Abi gözleri dolarak teşekkür etti. Mahallede esnaflığın övüldü, veresiye defterine 850 TL yazıldı.',
+        outcomeText: 'Hamdi Abi gözleri dolarak teşekkür etti. Mahallede esnaflığın övüldü, veresiye defterine 850 ₺ yazıldı.',
         effects: {
           reputationDelta: 5,
           trafficMultiplierDelta: 0.15,
@@ -260,7 +260,7 @@ export const RANDOM_EVENTS: GameEventDef[] = [
       },
       {
         label: 'Sadece Dönerleri Veresiye Yaz',
-        outcomeText: 'Hamdi Abi teşekkür edip paketleri aldı. Veresiye defterine 650 TL eklendi.',
+        outcomeText: 'Hamdi Abi teşekkür edip paketleri aldı. Veresiye defterine 650 ₺ eklendi.',
         effects: {
           reputationDelta: 2,
           addVeresiye: {
@@ -565,6 +565,178 @@ export const RANDOM_EVENTS: GameEventDef[] = [
             marketShare: 18,
             strength: 56
           }
+        }
+      }
+    ]
+  },
+
+  // YENİ ÇEŞİTLENDİRİLMİŞ GÜNLÜK ESNAF & SEMT OLAYLARI (Tekrarı Önleyen Geniş Havuz)
+  {
+    id: 'mahalle_dugun_siparisi',
+    category: 'musteri_akisi',
+    title: 'Mahalle Düğününden 60 Kişilik Toplu Dürüm Siparişi!',
+    icon: '🎉',
+    description: 'Yan sokakta düğün telaşı var! Damadın babası koşa koşa geldi: "Ustam 2 saat içinde 60 adet sıcak dürüm ve ayran lazım, yetiştirebilir misin?"',
+    choices: [
+      {
+        label: 'Hemen Ocağı Harla ve Tüm Siparişi Yetiştir (-18 Enerji, +3.400 ₺)',
+        outcomeText: 'Düğün konvoyu dürümlerine bayıldı! Hem güzel kazandın hem bütün mahallede adın konuşuldu.',
+        effects: {
+          cashDelta: 3400,
+          energyDelta: -18,
+          reputationDelta: 6,
+          trafficMultiplierDelta: 0.22
+        }
+      },
+      {
+        label: 'Yarısını Hazırla, Kalanını Fırıncı ve Komşularla Bölüş (-8 Enerji, +1.700 ₺)',
+        outcomeText: 'Kendini yormadan temiz bir iş çıkardın, mahalle esnafı dayanışmanı takdir etti.',
+        effects: {
+          cashDelta: 1700,
+          energyDelta: -8,
+          reputationDelta: 3
+        }
+      },
+      {
+        label: 'Dükkan Müşterisini Aksatmamak İçin Kibarca Reddet',
+        outcomeText: 'Salondaki düzenli müşterilerin servisi aksamadan devam etti.',
+        effects: {
+          energyDelta: 4
+        }
+      }
+    ]
+  },
+  {
+    id: 'elektrik_kesintisi_jenerator',
+    category: 'hijyen',
+    title: 'Mahallede Planlı Elektrik Kesintisi!',
+    icon: '⚡',
+    description: 'Bölge trafosunda arıza çıktı! Dolapların soğutması ve dükkan ışıkları 3 saatliğine kesildi. Etlerin tazeliği risk altında.',
+    choices: [
+      {
+        label: 'Komşu Sanayiden Acil Jeneratör Kirala (-1.100 ₺)',
+        outcomeText: 'Dolaplar soğuk kaldı, ışıklar yandı! Karanlık sokakta tek açık ve ışıl ışıl dükkan sen oldun.',
+        effects: {
+          cashDelta: -1100,
+          hygieneDelta: 8,
+          reputationDelta: 4,
+          trafficMultiplierDelta: 0.18
+        }
+      },
+      {
+        label: 'Dolap Kapaklarını Kapalı Tutup Tüplü Ocakla İdare Et (-10 Enerji)',
+        outcomeText: 'Biraz ter döktün ama masrafsız atlattın.',
+        effects: {
+          energyDelta: -10,
+          hygieneDelta: -4,
+          trafficMultiplierDelta: -0.10
+        }
+      }
+    ]
+  },
+  {
+    id: 'yemek_bloggeri_gizli_ziyaret',
+    category: 'musteri_akisi',
+    title: 'Ünlü Sokak Lezzetleri Yorumcusu Masada Oturuyor!',
+    icon: '📸',
+    description: 'Köşedeki masada telefonuyla her detayı çeken meşhur bir yemek gezgini var. Yaprak dönerin kesimini ve tezgahın temizliğini puanlayacak!',
+    choices: [
+      {
+        label: 'En Özel Yaprak Kesimden İkram Et ve Sosun Hikayesini Anlat (-650 ₺)',
+        outcomeText: '"Şehrin gizli hazinesi!" başlığıyla paylaştı. Akşama kadar telefon ve kapı susmadı!',
+        effects: {
+          cashDelta: -650,
+          reputationDelta: 7,
+          trafficMultiplierDelta: 0.32
+        }
+      },
+      {
+        label: 'Herkese Nasıl Servis Yapıyorsan Öyle Ağırlamaya Devam Et',
+        outcomeText: 'Doğallığın ve dürüst porsiyonun çok beğenildi, samimi bir övgü yazısı geldi.',
+        effects: {
+          reputationDelta: 4,
+          trafficMultiplierDelta: 0.14
+        }
+      }
+    ]
+  },
+  {
+    id: 'gece_vardiyasi_fabrika_talebi',
+    category: 'esnaf',
+    title: 'Yakındaki Hastane ve Fabrika Gece Ekibi Acıktı!',
+    icon: '🏥',
+    description: 'Nöbetçi hemşireler ve gece vardiyası çalışanları akşam kapanışa yakın sıcak çorba ve tavuk dürüm siparişi vermek için aradı.',
+    choices: [
+      {
+        label: 'Nöbetçilere %15 İndirimli Sıcak Paket Gönder (+1.900 ₺, -12 Enerji)',
+        outcomeText: 'Hemşireler ve işçiler dualarla teşekkür etti; artık her hafta düzenli sipariş veriyorlar!',
+        effects: {
+          cashDelta: 1900,
+          energyDelta: -12,
+          reputationDelta: 6,
+          trafficMultiplierDelta: 0.16
+        }
+      },
+      {
+        label: 'Standart Fiyattan Hemen Hazırla (+2.400 ₺, -14 Enerji)',
+        outcomeText: 'Kapanış öncesi kasaya güzel bir ciro daha girdi.',
+        effects: {
+          cashDelta: 2400,
+          energyDelta: -14,
+          reputationDelta: 2
+        }
+      }
+    ]
+  },
+  {
+    id: 'sicak_cay_ikram_gunu',
+    category: 'esnaf',
+    title: 'Çaycı Rıza Amca ile "Dönerin Yanında Çay Bedava" Günü',
+    icon: '☕',
+    description: 'Rıza Amca semaveri kapının önüne kurdu: "Ustam bugün gelen her müşterine benden taze tavşan kanı çay ikram edelim, sokak şenlensin!"',
+    choices: [
+      {
+        label: 'Harika Fikir! Masraflara Ortak Ol (-450 ₺)',
+        outcomeText: 'Döner sonrası sıcak çay sohbeti müşterileri mest etti; komşuluk ve itibar yükseldi!',
+        effects: {
+          cashDelta: -450,
+          reputationDelta: 5,
+          trafficMultiplierDelta: 0.20
+        }
+      },
+      {
+        label: 'Teşekkür Et, Sadece Öğle Saatinde Yapalım (-200 ₺)',
+        outcomeText: 'Öğle yoğunluğunda keyifli bir esnaf atmosferi oluştu.',
+        effects: {
+          cashDelta: -200,
+          reputationDelta: 2,
+          trafficMultiplierDelta: 0.10
+        }
+      }
+    ]
+  },
+  {
+    id: 'belediye_ornek_esnaf_odulu',
+    category: 'ekonomi',
+    title: 'Esnaf Odası "Yılın Örnek Lokantası" Adaylığı',
+    icon: '🏅',
+    description: 'İlçe Esnaf Odası hijyen, dürüst fiyat ve komşuluk ilişkileri yüksek dükkanlar arasında değerlendirme yapıyor. Başvuru için dosya ve vitrin düzenlemesi gerekiyor.',
+    choices: [
+      {
+        label: 'Vitrin ve Mutfak Denetimine Hazırlanarak Başvur (-1.400 ₺)',
+        outcomeText: 'Örnek Esnaf beratını dükkanın baş köşesine astın! Müşteri güveni ve itibar sıçradı.',
+        effects: {
+          cashDelta: -1400,
+          hygieneDelta: 10,
+          reputationDelta: 8,
+          trafficMultiplierDelta: 0.24
+        }
+      },
+      {
+        label: 'Şimdilik Masrafa Girme, İşine Odaklan',
+        outcomeText: 'Bütçeni koruyup günlük operasyona odaklandın.',
+        effects: {
+          reputationDelta: 1
         }
       }
     ]
